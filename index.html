@@ -3223,6 +3223,8 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
             <svg class="tick" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-vink"/></svg></button>
           <button class="chip" role="radio" aria-checked="false" data-size="32">32
             <svg class="tick" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-vink"/></svg></button>
+          <button class="chip" role="radio" aria-checked="false" data-size="48">48
+            <svg class="tick" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-vink"/></svg></button>
         </div>
       </fieldset>
 
@@ -3820,9 +3822,8 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
 const Spel = (() => {
   const ROUNDS = 3;
   const TIER_ORDER = ["klein", "midden", "groot"];
-  /* Onder de veertig trekt elk potje ongeveer dezelfde kaarten:
-     32 (het langste potje) plus lucht. */
-  const MIN_BAK = 40;
+  /* Zoveel kaarten als het langste potje: 48 blijft in elke stand 48. */
+  const MIN_BAK = 48;
   /* Een potje duurt een avond; na twee uur hoort het niet meer terug
      te komen. */
   const GAME_MAX_AGE = 2 * 60 * 60 * 1000;
@@ -3865,7 +3866,7 @@ const Spel = (() => {
   const EIGEN = "eigen:";
   /* Hoeveel eigen kaarten er in elk potje gaan: de volwassene kiest uit
      deze vier (bovenaan Eigen, "In elk potje"). Een vast aantal en geen
-     deel: 4 is 4, bij 16, 24 en 32 kaarten, zodat de knop nooit een ander
+     deel: 4 is 4, bij elk aantal kaarten, zodat de knop nooit een ander
      getal toont dan je koos. 8 is de helft van de kleinste greep; met meer
      zaten na drie avonden steeds dezelfde gezichten in elk potje. */
   const EIGEN_AANTALLEN = [0, 2, 4, 8];
@@ -4832,7 +4833,7 @@ function paintSetup() {
    Bovenaan Eigen op #s-kaarten, zoals de moeilijkheid bovenaan Gewone;
    de rij van Eigen op Instellingen zegt alleen de stand ("4 in elk
    potje"). De knoppen dragen vaste getallen (Spel.EIGEN_AANTALLEN), die
-   niet meeveranderen met 16, 24 of 32. Met minder eigen kaarten draagt
+   niet meeveranderen met het aantal kaarten. Met minder eigen kaarten draagt
    de eerste knop die meer vraagt dan er zijn hun aantal; de knoppen
    erna liggen verzonken, houden hun eigen getal en schudden bij een tik.
    De keuze blijft bewaard: wie later kaarten bijmaakt, krijgt ze terug.

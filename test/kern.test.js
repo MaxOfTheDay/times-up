@@ -78,12 +78,23 @@ test('bakFor en drawDeck: weggelegde kaarten komen niet in het potje', () => {
 });
 
 test('canHide: de ondergrens geldt over alle standen', () => {
-  // Klein heeft 50 kaarten; tien weg mag (40 over), de elfde niet.
-  const tien = Array.from({ length: 10 }, (_, i) => 'klein' + i);
-  assert.equal(Spel.canHide(DECKS, tien.slice(0, 9), 'klein9'), true);
-  assert.equal(Spel.canHide(DECKS, tien, 'klein10'), false);
+  // Klein heeft 50 kaarten; twee weg mag (48 over), de derde niet.
+  const twee = ['klein0', 'klein1'];
+  assert.equal(Spel.canHide(DECKS, ['klein0'], 'klein1'), true);
+  assert.equal(Spel.canHide(DECKS, twee, 'klein2'), false);
   // Ook vanuit een andere stand bekeken: de bak van klein telt mee.
-  assert.equal(Spel.canHide(DECKS, tien, 'midden0'), true);
+  assert.equal(Spel.canHide(DECKS, twee, 'midden0'), true);
+});
+
+test('drawDeck: het langste potje past in de kleinste bak die mag', () => {
+  const weg = [];
+  for (const [, w] of DECKS.klein) if (Spel.canHide(DECKS, weg, w)) weg.push(w);
+  const greep = Spel.drawDeck(DECKS, 'klein', 48, weg, rng(3));
+  assert.equal(greep.length, 48);
+  assert.equal(new Set(greep.map(c => c[1])).size, 48, 'geen dubbele kaarten');
+  // Al meer weggelegd onder een oude ondergrens: zo groot als de bak.
+  const meer = DECKS.klein.slice(0, 10).map(c => c[1]);
+  assert.equal(Spel.drawDeck(DECKS, 'klein', 48, meer, rng(3)).length, 40);
 });
 
 test('nieuw: de beginstand', () => {
@@ -353,7 +364,7 @@ const eigenVan = (n, laatst = () => 0) =>
   Array.from({ length: n }, (_, i) => ({ id: 'f' + i, woord: 'eigen' + i, laatst: laatst(i) }));
 
 test('eigen kaarten: standaard vier, bij elke maat van de greep', () => {
-  for (const size of [16, 24, 32]) {
+  for (const size of [16, 24, 32, 48]) {
     const greep = Spel.drawDeck(DECKS, 'klein', size, [], rng(5), eigenVan(20));
     assert.equal(greep.length, size, 'de greep blijft even groot');
     assert.equal(greep.filter(c => Spel.eigenId(c) !== null).length, Spel.EIGEN_STANDAARD);
@@ -363,10 +374,10 @@ test('eigen kaarten: standaard vier, bij elke maat van de greep', () => {
   assert.equal(weinig.length, 24);
 });
 
-test('eigen kaarten: het gekozen aantal, hetzelfde bij 16, 24 en 32, nooit meer dan er zijn', () => {
+test('eigen kaarten: het gekozen aantal, hetzelfde bij 16, 24, 32 en 48, nooit meer dan er zijn', () => {
   const tel = g => g.filter(c => Spel.eigenId(c) !== null).length;
   assert.deepEqual(Spel.EIGEN_AANTALLEN, [0, 2, 4, 8]);
-  for (const size of [16, 24, 32]) {
+  for (const size of [16, 24, 32, 48]) {
     Spel.EIGEN_AANTALLEN.forEach(n => {
       assert.equal(Spel.eigenAantal(size, n), n, '8 is de helft van 16, dus elke knop kan');
       const greep = Spel.drawDeck(DECKS, 'klein', size, [], rng(7), eigenVan(20), n);
