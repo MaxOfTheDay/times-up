@@ -4391,6 +4391,11 @@ uitgebrachte versie ze echt schreef (november), en een met de oude velden.
 wil de overdracht met dezelfde stand zien en de keuzes van nu. Een nieuwe
 vorm krijgt een nieuw bestand; de oude blijven.
 
+Beschadigde opslag kan ook: een onbekende moeilijkheid in de instellingen
+hield de hele app leeg. `load()` zet een keuze die niet bestaat op de
+standaard of op de dichtstbijzijnde knop, en `herstel()` weigert een stapel
+met een dubbele kaart, of een lege stapel terwijl het potje nog loopt.
+
 ## Snel op een trage telefoon
 
 Een meting in november 2026, op de toestellen van echte spelers en vooral

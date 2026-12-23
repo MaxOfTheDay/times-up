@@ -199,13 +199,16 @@ async function kapotteRelease(browser) {
    test/opslag/, zoals een vorige versie ze schreef. Na de update moet het
    potje terug op de overdracht staan, en oude instellingen (een schuif voor
    de tijd, een deel in plaats van een aantal eigen kaarten, vouwregels die
-   er niet meer zijn) worden de keuzes van nu. */
+   er niet meer zijn) worden de keuzes van nu. Een kapotte keuze ook: met een
+   onbekende moeilijkheid bleef de app leeg. */
 async function update(browser) {
   const lees = f => fs.readFileSync(path.join(__dirname, 'opslag', f), 'utf8');
   const potje = JSON.parse(lees('2026-11-potje.json'));
-  for (const [naam, verwacht] of [
+  for (const [naam, verwacht, inhoud] of [
     ['2026-11-instellingen.json', { size: 16, secs: 30, eigenAantal: 4, lade: null, hidden: [] }],
-    ['oud-instellingen.json', { size: 24, secs: 30, eigenAantal: 4, lade: 'gewoon', hidden: ['kat', 'hond'] }]
+    ['oud-instellingen.json', { size: 24, secs: 30, eigenAantal: 4, lade: 'gewoon', hidden: ['kat', 'hond'] }],
+    ['kapotte instellingen', { tier: 'klein', size: 32, secs: 30 }, '{"tier":"x","size":35,"secs":"veel"}'],
+    ['lege instellingen', { tier: 'klein', size: 24, secs: 30 }, '{"tier":null,"size":null,"secs":null}']
   ]) {
     const page = await (await browser.newContext()).newPage();
     await page.addInitScript(([inst, potje]) => {
@@ -216,7 +219,7 @@ async function update(browser) {
         localStorage.setItem('tijdisom.settings', inst);
         localStorage.setItem('tijdisom.game', JSON.stringify(Object.assign({}, potje, { t: Date.now() - 60000 })));
       } catch (e) {}
-    }, [lees(naam), potje]);
+    }, [inhoud || lees(naam), potje]);
     await page.goto(APP_URL); await page.waitForTimeout(1200);
     const r = await page.evaluate(() => ({
       scherm: window.__tijd.screen, G: window.__tijd.G,
