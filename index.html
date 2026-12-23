@@ -4102,7 +4102,7 @@ const Spel = (() => {
      - geen ZWJ-reeksen en geen huidskleuren: die vallen op een oud
        toestel uiteen. Hoe nieuw een emoji mag zijn is een keuze; de
        test meet alleen de machine die hem draait.
-   Het woord staat klein onder de tekening (.cardword) en zegt
+   Het woord staat onder de tekening (.cardword) en zegt
    hetzelfde als het beeld. Kies het zoals een vierjarige het zou
    zeggen.
    ============================================================== */
@@ -7009,9 +7009,10 @@ function sizeCard() {
      een marge, want de emoji steekt ook onderaan 0,11 keer buiten zijn regel. */
   const side = Math.min(w, h);
   const inner = side - 2 * (4 + 12);
-  /* Dezelfde ondergrens als in de opmaak (--type-label, 12 px): dit
-     bijschrift beslecht aan tafel welk woord telt. */
-  const wordPx = Math.max(12, Math.min(20, Math.round(side * .045)));
+  /* Dit bijschrift beslecht aan tafel welk woord telt, dus het moet op een
+     armlengte leesbaar zijn. Het plafond (32 px) laat het langste woord van
+     de bak nog heel; de ondergrens is die van de opmaak (--type-label). */
+  const wordPx = Math.max(12, Math.min(32, Math.round(side * .06)));
   const wordH = Math.round(wordPx * 1.25);
   const ink = Math.max(24, inner - wordH - Math.round(inner * .04));
   card.style.setProperty("--cardword", wordPx + "px");

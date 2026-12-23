@@ -83,6 +83,33 @@ const ok = (c, m) => { if (!c) fails.push(m); };
   });
   ok(!tofu.length, 'emoji zonder glyph: ' + tofu.join(', '));
 
+  /* Het woord op de speelkaart staat op één regel en eindigt anders op een
+     beletselteken: dan weet de omschrijver niet welk woord telt. */
+  const maat = page.viewportSize();
+  for (const [width, height] of [[320, 568], [568, 320], [412, 920], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    const kort = await page.evaluate(async () => {
+      const aan = document.querySelector('.screen.on'), spel = document.querySelector('#s-play');
+      const el = document.querySelector('#cardWord'), was = el.textContent;
+      aan.classList.remove('on'); spel.classList.add('on');
+      await document.fonts.ready;
+      /* Twee keer, zoals in de app na een draai (resize en de waarnemer):
+         de eerste meting ziet nog de kaart van de vorige maat. */
+      window.__tijd.sizeCard(); window.__tijd.sizeCard();
+      const uit = { breed: el.clientWidth, af: [] };
+      for (const [, w] of Object.values(window.__tijd.DECKS).flat()) {
+        el.textContent = w;
+        if (el.scrollWidth > el.clientWidth) uit.af.push(w);
+      }
+      el.textContent = was;
+      spel.classList.remove('on'); aan.classList.add('on');
+      return uit;
+    });
+    ok(kort.breed > 0, `op ${width}x${height} is het woord op de kaart niet te meten`);
+    ok(!kort.af.length, `op ${width}x${height} valt een woord van de kaart: ${kort.af.join(', ')}`);
+  }
+  await page.setViewportSize(maat);
+
   /* ------------------------------------------------------------------
    * Elke stand is een plafond: hij bevat alles wat eronder zit.
    *
