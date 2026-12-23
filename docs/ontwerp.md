@@ -3603,7 +3603,14 @@ op het oudste toestel dat in huis meespeelt.
 
 Twee dingen, en ze zijn één keer voor elkaar aangezien. De **bak** is alles
 waar ooit uit getrokken kan worden: 90, 183 of 275 kaarten, afhankelijk van
-de stand. De **greep** is wat één potje daaruit meekrijgt: 16, 24 of 32.
+de stand. De **greep** is wat één potje daaruit meekrijgt: 16, 24, 32 of 48.
+
+De 48 is er voor een grote groep. Gesimuleerd met 5 tellen per kaart en
+beurten van 30 seconden (6000 potjes) geeft 32 zo'n 17 beurten in 8 minuten
+spelen, 48 zo'n 26 in 12 minuten: met vijftien spelers leggen er dan elf
+twee keer uit in plaats van twee. Een regel onder de knoppen die de lengte
+van het potje noemt, is geprobeerd in een voorbeeld en niet gekozen: de
+meeste avonden leest niemand hem.
 
 Op het instellingenscherm stond de greep, als raster onder de kop "Jullie
 kaarten". Dat werd gelezen als de bak -- en dan klopt er van alles niet:
@@ -3736,13 +3743,15 @@ Vier keuzes in de lijst die er anders uitzien dan ze bedoeld zijn:
   mogelijke breedte, dus met `break-word` groeit het woord dwars over zijn
   buurtegels heen in plaats van af te breken.
 
-De ondergrens (`MIN_BAK`, 40) wordt gecontroleerd over **alle drie de
+De ondergrens (`MIN_BAK`, 48: zoveel als het langste potje) wordt gecontroleerd over **alle drie de
 standen**, ook de stand waar je niet in staat. Anders leeg je vanuit Medium
 (183 kaarten, ruim zat) de bak van Makkelijk (90) zonder dat er ooit iets
 tegenhoudt, en sta je twee avonden later voor een stand die elk potje
 dezelfde kaarten trekt. De weigering is de gewone `nudge()`, met een regel
 erbij die zegt waarom -- een schud alleen laat de app stuk lijken in plaats
-van vol.
+van vol. Wie er onder een lagere ondergrens al meer had weggelegd, houdt dat
+zo: er komt niets ongevraagd terug, en een potje van 48 is dan zo groot als
+de bak.
 
 Eén ding om te zien en niet uit te rekenen: de telling in de vouwregel
 stond eerst rechts uitgelijnd, en dat is precies de kolom waar het zwevende

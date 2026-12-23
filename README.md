@@ -68,7 +68,7 @@ volwassene: het aantal kaarten per potje, de tijd per beurt, welke kaarten
 erin kunnen, geluid en trilling, installeren, en "Zo speel je" met de korte
 uitleg. Onder Kaarten staan twee lijsten. Gewone: de moeilijkheid en de hele
 bak waaruit getrokken wordt; tik een kaart aan om haar weg te leggen
-(zolang er in elke stand minstens 40 overblijven), en nog eens om haar terug
+(zolang er in elke stand minstens 48 overblijven), en nog eens om haar terug
 te leggen. Eigen: kaarten die je zelf maakt, met een foto of een tekening en
 het woord dat telt, en hoeveel daarvan er in elk potje gaan. Welke kaarten
 een potje krijgt, wordt pas getrokken als het begint, de langst niet

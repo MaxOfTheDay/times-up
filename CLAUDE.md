@@ -556,12 +556,12 @@ geen leeg vak. Kijk bij twijfel op het oudste toestel in huis.
 **De bak en de greep.** De bak is alles waar uit getrokken kan worden:
 in Instellingen twee rijen (Gewone, Eigen), elk met haar getal; een tik
 opent haar kaarten op `#s-kaarten`, één lijst tegelijk (`settings.lade`,
-`openKaarten()`). De greep (16, 24 of 32) bestaat pas als je op Beginnen tikt (`drawDeck` in
+`openKaarten()`). De greep (16, 24, 32 of 48) bestaat pas als je op Beginnen tikt (`drawDeck` in
 `newGame`). Trek nooit vooruit. Wat in de greep gaat, komt eerst uit de
 kaarten die het langst niet kwamen (`tijdisom.gezien`, per woord, ook voor
 eigen kaarten via `laatst`), zodat Nog een keer andere kaarten deelt. `settings.hidden` gaat op het woord, één lijst
 voor alle standen; alles op het paneel gaat over de stand die je voor je
-hebt. `MIN_BAK` (40) geldt over alle drie de standen. De sleuf van hint en
+hebt. `MIN_BAK` (48, het langste potje) geldt over alle drie de standen. De sleuf van hint en
 knop wisselt met `visibility`, nooit met `hidden`.
 
 **Eigen kaarten.** Een foto of tekening met het woord dat telt, gemaakt in Instellingen
@@ -575,7 +575,7 @@ vandaan kwam). De lijst staat in `tijdisom.eigen`, de beelden in IndexedDB
   standaard 4; nooit meer dan de helft van de greep), de langst niet
   getrokken eerst, en een eigen kaart verdringt de gewone met hetzelfde
   woord. Een vast aantal en geen deel: de knoppen veranderen niet mee met
-  16, 24 of 32. Je kiest het bovenaan Eigen op `#s-kaarten`, met de
+  het aantal kaarten. Je kiest het bovenaan Eigen op `#s-kaarten`, met de
   uitkomst ernaast (`paintPotje()`); de rij van Eigen op Instellingen
   zegt "4 in elk potje". Met minder eigen kaarten draagt de eerste knop
   die meer vraagt hun aantal; een verzonken knop houdt zijn eigen getal.

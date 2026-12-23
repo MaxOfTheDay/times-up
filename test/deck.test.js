@@ -180,9 +180,9 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     // De ondergrens kijkt naar álle drie de standen, ook die waar je nu
     // niet in staat: anders leeg je vanuit Medium (183 kaarten) de bak van
     // Makkelijk (90) zonder dat er ooit iets tegenhoudt.
-    zet(window.__tijd.DECKS.klein.slice(0, 50).map(c => c[1]));
+    zet(window.__tijd.DECKS.klein.slice(0, -T.MIN_BAK).map(c => c[1]));
     out.kleinOver = T.bakFor('klein').length;
-    out.nogEenMakkelijke = T.canHide(window.__tijd.DECKS.klein[50][1]);
+    out.nogEenMakkelijke = T.canHide(window.__tijd.DECKS.klein.at(-1)[1]);
     out.nogEenMoeilijke = T.canHide(window.__tijd.DECKS.groot[0][1]);
 
     zet([]);
@@ -193,8 +193,8 @@ const ok = (c, m) => { if (!c) fails.push(m); };
   ok(!bak.inPotjes, 'een weggelegde kaart wordt in 300 potjes tóch nog getrokken');
   ok(bak.medium === 1, 'een weggelegde makkelijke kaart zit nog in de bak van Medium');
   ok(bak.moeilijk === 1, 'een weggelegde makkelijke kaart krimpt de bak van Moeilijk niet, terwijl elke stand alles eronder bevat');
-  ok(bak.kleinOver === 40, `Makkelijk houdt ${bak.kleinOver} kaarten over in plaats van 40`);
-  ok(!bak.nogEenMakkelijke, 'de ondergrens van 40 laat er tóch nog een makkelijke kaart uit');
+  ok(bak.kleinOver === 48, `Makkelijk houdt ${bak.kleinOver} kaarten over in plaats van 48`);
+  ok(!bak.nogEenMakkelijke, 'de ondergrens van 48 laat er tóch nog een makkelijke kaart uit');
   ok(bak.nogEenMoeilijke, 'de ondergrens houdt een moeilijke kaart tegen terwijl Makkelijk daar niet door krimpt');
 
 
