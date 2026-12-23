@@ -4623,10 +4623,11 @@ function saveSettings() {
 
 const GAME_MAX_AGE = Spel.GAME_MAX_AGE;
 
-/* Bewaren gebeurt op twee plekken. handoff() bewaart de stand op de grens:
-   de vorige beurt is verwerkt, de volgende nog niet begonnen. En
-   bewaarBeurt() bewaart een beurt die onderbroken wordt, al afgerond tot
-   zo'n grens (Spel.onderbreek). Wat er in de opslag staat heeft dus nooit
+/* Bewaren gebeurt op drie plekken. handoff() bewaart de stand op de grens:
+   de vorige beurt is verwerkt, de volgende nog niet begonnen (en winner()
+   de eindstand). bewaarEinde() doet dat al op het moment dat de beurt
+   eindigt. En bewaarBeurt() bewaart een beurt die onderbroken wordt, al
+   afgerond tot zo'n grens (Spel.onderbreek). Wat er in de opslag staat heeft dus nooit
    een kaart in beeld. */
 function saveGame(mode, g) {
   try {
@@ -4639,13 +4640,22 @@ function saveGame(mode, g) {
    zoals ze verder moet, op een kopie: komt de app gewoon terug, dan speelt
    het lopende potje door alsof er niets gebeurd is. Niet tijdens het
    aftellen (dan is er nog geen beurt) en niet in de adem na tijd-om of na
-   de laatste kaart (G.card staat dan al op null); daar geldt de bewaarde
-   grens ervoor. */
+   de laatste kaart (G.card staat dan al op null); daar heeft bewaarEinde()
+   de stand al bewaard. */
 function bewaarBeurt() {
   if (current !== "play" || !G || G.card === null || countRaf !== null) return;
   const kopie = JSON.parse(JSON.stringify(G));
   Spel.onderbreek(kopie, paused() ? pauseMs : remaining());
   saveGame("turn", kopie);
+}
+/* Een beurt die eindigt, bewaart meteen de stand zoals ze na de wissel is:
+   de overdracht of de eindstand doet dat pas na het stempel en de omdraai
+   (ruim een seconde), en wie de app daarin sluit, speelde de hele beurt
+   over. Op een kopie, want het scherm toont nog de beurt die eindigt. stap
+   zet de kopie om en geeft de stand om in te bewaren. */
+function bewaarEinde(stap) {
+  const kopie = JSON.parse(JSON.stringify(G));
+  saveGame(stap(kopie), kopie);
 }
 function clearGame() {
   try { localStorage.removeItem(KEY_GAME); } catch (e) {}
@@ -6871,8 +6881,8 @@ function handoff(mode, freshA, freshB, zelfdeGrond) {
     " " + G.pile.length + " kaarten, je begint met " + secs + " seconden.");
 
   /* Dit is de grens waar de stand rond is, dus wat hier bewaard wordt is
-     altijd een beurt die nog moet beginnen. De enige andere plek is
-     bewaarBeurt(), en die rondt eerst af tot zo'n grens. */
+     altijd een beurt die nog moet beginnen. De andere plekken
+     (bewaarEinde(), bewaarBeurt()) ronden eerst af tot zo'n grens. */
   saveGame(handoffMode);
   const naBeurt = current === "play" && !zelfdeGrond;
   show("handoff");
@@ -7239,6 +7249,9 @@ function handOffCountdown(done) {
   Snd.go();
   Tril.go();
   draaiOm(p => {
+    /* Weggeklikt tijdens deze omdraai: het aftellen is al afgebroken en de
+       overdracht staat er weer. Dan begint er geen beurt onder. */
+    if (countRaf === null || current !== "play") return;
     countRaf = null;
     $("#s-play").classList.remove("telt");
     $("#btnPauze").inert = false;
@@ -7658,6 +7671,7 @@ tikKnop($("#btnGoed"), () => {
        vlucht af, dan kwamen er anders twee eindes voor één beurt. */
     const rest = remaining();
     stopClock();
+    bewaarEinde(k => Spel.rondeEinde(k, Math.random, rest).uit ? "uit" : "round");
     if (flyAnim) flyAnim.onfinish = () => { landFly(); endRound(rest); };
     else endRound(rest);
     return;
@@ -8884,6 +8898,7 @@ function timeUp() {
   Snd.timeUp();
   Tril.om();
   Spel.tijdOm(G);           // onafgemaakte kaart terug op de stapel
+  bewaarEinde(k => { Spel.beurtWissel(k); return "turn"; });
   sluitTerug();             // na tijd om valt er niets meer terug te nemen
   /* Het punt achter de beurt (zie #s-play.over). startTurn() haalt de klasse
      er weer af. */

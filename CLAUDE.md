@@ -83,11 +83,12 @@ Regels voor die grens:
   instellingen zoals een uitgebrachte versie ze schreef; die moeten blijven
   terugkomen. Verandert de vorm, dan komt er een bestand bij en blijft het
   oude.
-- **Weggaan kost niets.** Bewaard wordt op de overdracht én bij
+- **Weggaan kost niets.** Bewaard wordt op de overdracht, op het moment dat
+  een beurt eindigt (`bewaarEinde()`, vóór stempel en omdraai) én bij
   `visibilitychange`/`pagehide` midden in een beurt (`bewaarBeurt()`, via
   `Spel.onderbreek()`). Twee terugvegen zonder tik ertussen sluiten de app
   op Android, wat je ook in de geschiedenis zet; reken daar niet omheen.
-  Een omdraai die een klok of het aftellen start (verder, start), kijkt
+  Een omdraai die een klok of het aftellen start (verder, start, nul), kijkt
   eerst of de app nog in beeld is. Uit beeld zwijgt `Snd` (`Snd.stil()`).
 - Een `<img>` neemt geen aanraking aan (`pointer-events: none`), anders
   opent een lange druk het beeldmenu van Chrome over het spel.
@@ -711,7 +712,8 @@ anders meteen af):
   (wifi met inlogpagina, gedwongen donker, een haperende fotokast, geluid
   dat een andere app heeft, een scherm dat in een beurt vergrendelt, een
   oud toestel zonder de nieuwste emoji, een release met een syntaxfout, een
-  update met een bewaard potje en oude instellingen uit `test/opslag/`) en toetst wat de speler dan ziet of hoort
+  update met een bewaard potje en oude instellingen uit `test/opslag/`, een
+  app die weggaat op de grens van een beurt) en toetst wat de speler dan ziet of hoort
   (`npm run test:toestel`).
 - `test/zintuigen.test.js` toetst het woordenboek van de zintuigen: elke
   cue staat erin, twee gebeurtenissen klinken niet hetzelfde, trillingen
