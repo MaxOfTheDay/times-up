@@ -4023,14 +4023,23 @@ const Spel = (() => {
   }
 
   /* Een eigen kaart waarvan het beeld weg is (gewist, of het potje komt van
-     een andere telefoon) gaat uit de stapel: een kaart met alleen een woord
-     is voor wie niet leest een lege kaart. Geeft terug hoeveel er nog over
-     zijn. */
+     een andere telefoon) gaat uit de greep en dus ook uit de stapel: een
+     kaart met alleen een woord is voor wie niet leest een lege kaart, en
+     elke ronde schudt de hele greep opnieuw. Geeft terug hoeveel er nog
+     over zijn. */
   function zonder(G, weg) {
-    const telt = i => !(eigenId(G.deck[i]) !== null && weg(eigenId(G.deck[i])));
-    G.pile = G.pile.filter(telt);
-    if (G.card !== null && !telt(G.card)) G.card = null;
-    if (G.vorige !== null && !telt(G.vorige)) G.vorige = null;
+    const deck = [], nieuwe = new Map();   // oude index -> nieuwe index
+    G.deck.forEach((kaart, i) => {
+      const id = eigenId(kaart);
+      if (id !== null && weg(id)) return;
+      nieuwe.set(i, deck.length);
+      deck.push(kaart);
+    });
+    const om = i => nieuwe.has(i) ? nieuwe.get(i) : null;
+    G.deck = deck;
+    G.pile = G.pile.filter(i => nieuwe.has(i)).map(om);
+    G.card = om(G.card);
+    G.vorige = om(G.vorige);
     return over(G);
   }
 
@@ -4057,8 +4066,12 @@ const Spel = (() => {
     const deckOk = Array.isArray(g.deck) && g.deck.length > 0 && g.deck.every(
       c => Array.isArray(c) && typeof c[0] === "string" && typeof c[1] === "string");
     if (!deckOk) return null;
+    const mode = s.mode === "round" || s.mode === "uit" ? s.mode : "turn";
+    /* Geen kaart dubbel, en alleen op de eindstand is de stapel leeg. */
     const pileOk = Array.isArray(g.pile) &&
-      g.pile.every(i => heel(i) && i >= 0 && i < g.deck.length);
+      g.pile.every(i => heel(i) && i >= 0 && i < g.deck.length) &&
+      new Set(g.pile).size === g.pile.length &&
+      (g.pile.length > 0 || mode === "uit");
     const scoresOk = Array.isArray(g.scores) && g.scores.length === 2 && g.scores.every(
       r => Array.isArray(r) && r.length === ROUNDS && r.every(n => heel(n) && n >= 0));
     const restOk = heel(g.round) && g.round >= 1 && g.round <= ROUNDS &&
@@ -4066,7 +4079,6 @@ const Spel = (() => {
       typeof g.secs === "number" && g.secs > 0 &&
       typeof g.pendingMs === "number" && g.pendingMs >= 0;
     if (!(pileOk && scoresOk && restOk)) return null;
-    const mode = s.mode === "round" || s.mode === "uit" ? s.mode : "turn";
     const G = {
       deck: g.deck, pile: g.pile, card: null,
       round: g.round, team: g.team, scores: g.scores,
@@ -4074,8 +4086,9 @@ const Spel = (() => {
       pendingMs: g.pendingMs, secs: g.secs
     };
     /* Zijn er alleen kaarten zonder beeld over, dan valt er niets meer te
-       spelen: liever de titel dan een beurt zonder kaart. */
-    if (weg && !zonder(G, weg) && mode !== "uit") return null;
+       spelen: liever de titel dan een beurt zonder kaart. De eindstand
+       toont geen kaarten en blijft zoals ze is. */
+    if (weg && mode !== "uit" && !zonder(G, weg)) return null;
     /* "uit": het potje is uitgespeeld en de eindstand stond in beeld. */
     return { mode: mode, G: G };
   }
@@ -4548,6 +4561,7 @@ const TEAMS = [
 const ROUNDS = Spel.ROUNDS;
 const KEY_SET  = "tijdisom.settings";
 const TIJDEN   = [20, 30, 45, 60];   // de knoppen van "Tijd per beurt"
+const AANTALLEN = [16, 24, 32, 48];  // de knoppen van "Aantal kaarten"
 const KEY_GAME = "tijdisom.game";
 
 let settings = {
@@ -4576,6 +4590,13 @@ let G = null;          // lopend spel, of null
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
+/* De knop die het dichtst bij een bewaarde waarde ligt; is het geen getal,
+   dan de standaard. */
+function dichtstBij(knoppen, waarde, standaard) {
+  const w = Number(waarde) || standaard;
+  return knoppen.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a);
+}
+
 /* Een lopend potje wordt onthouden: een terugveeg of een telefoontje mag de
    stand niet wissen. Bewaard op de grens van een beurt (zie saveGame), dus
    een onderbroken beurt wordt overgespeeld met dezelfde kaarten en zonder de
@@ -4587,6 +4608,9 @@ function load() {
     const s = JSON.parse(localStorage.getItem(KEY_SET) || "null");
     if (s && typeof s === "object") { s0 = s; settings = Object.assign(settings, s); }
   } catch (e) { /* kapotte opslag: gewoon opnieuw beginnen */ }
+  // Een onbekende moeilijkheid hield de app leeg: er hoort geen naam bij.
+  if (Spel.TIER_ORDER.indexOf(settings.tier) === -1) settings.tier = Spel.TIER_ORDER[0];
+  settings.size = dichtstBij(AANTALLEN, settings.size, 24);
   // Opslag van vóór de kaartenbak heeft dit veld niet, en een kapotte
   // opslag kan er van alles in gezet hebben. Alles wat geen lijst van
   // woorden is, telt als "niets weggelegd".
@@ -4606,8 +4630,8 @@ function load() {
   if ("eigenDeel" in settings) {
     const d = Number(settings.eigenDeel);
     if (isFinite(d) && !("eigenAantal" in s0)) {
-      const doel = d * (Number(settings.size) || 24);
-      settings.eigenAantal = Spel.EIGEN_AANTALLEN.reduce((a, b) => Math.abs(b - doel) < Math.abs(a - doel) ? b : a);
+      const doel = d * settings.size;
+      settings.eigenAantal = dichtstBij(Spel.EIGEN_AANTALLEN, doel, 0);
     }
     delete settings.eigenDeel;
   }
@@ -4615,8 +4639,7 @@ function load() {
   settings.hidden = settings.hidden.filter(w => typeof w === "string");
   // De tijd kiest uit vier knoppen. Een waarde ertussenin (van de schuif
   // die er vroeger stond, of een kapotte opslag) gaat naar de dichtstbijzijnde.
-  const t = Number(settings.secs) || 30;
-  settings.secs = TIJDEN.reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a);
+  settings.secs = dichtstBij(TIJDEN, settings.secs, 30);
 }
 function saveSettings() {
   try { localStorage.setItem(KEY_SET, JSON.stringify(settings)); } catch (e) {}

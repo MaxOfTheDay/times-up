@@ -317,6 +317,8 @@ test('herstel: bij de minste twijfel geen spel', () => {
     (() => { const s = goed(); s.G.deck[0] = ['x']; return s; })(),
     (() => { const s = goed(); s.G.pile = [0, 9]; return s; })(),
     (() => { const s = goed(); s.G.pile = [0.5]; return s; })(),
+    (() => { const s = goed(); s.G.pile = [0, 1, 1]; return s; })(),
+    (() => { const s = goed(); s.G.pile = []; return s; })(),
     (() => { const s = goed(); s.G.scores = [[0, 0], [0, 0]]; return s; })(),
     (() => { const s = goed(); s.G.scores[0][0] = -1; return s; })(),
     (() => { const s = goed(); s.G.round = 4; return s; })(),
@@ -327,6 +329,8 @@ test('herstel: bij de minste twijfel geen spel', () => {
   stuk.forEach((s, i) => assert.equal(Spel.herstel(s, t), null, 'geval ' + i));
   assert.equal(Spel.herstel(goed(), t + Spel.GAME_MAX_AGE + 1), null, 'te oud');
   assert.notEqual(Spel.herstel(goed(), t + Spel.GAME_MAX_AGE), null, 'net op tijd');
+  const uit = goed(); uit.mode = 'uit'; uit.G.pile = [];
+  assert.notEqual(Spel.herstel(uit, t), null, 'op de eindstand is de stapel leeg');
 });
 
 test('een heel potje: elke kaart drie keer geraden, niets dubbel', () => {
@@ -471,8 +475,20 @@ test('zonder: een eigen kaart zonder beeld gaat uit de stapel', () => {
   const G = Spel.nieuw(deck, 30, rng(2));
   Spel.beurtKlaar(G);
   assert.equal(Spel.zonder(G, id => id === 'a'), 3);
-  assert.ok(!G.pile.includes(1), 'oma is weg');
-  assert.ok(G.pile.includes(2), 'opa blijft');
+  assert.ok(!G.pile.some(i => G.deck[i][1] === 'oma'), 'oma is weg');
+  assert.ok(G.pile.some(i => G.deck[i][1] === 'opa'), 'opa blijft');
+});
+
+test('zonder: een kaart zonder beeld komt ook in de volgende ronde niet terug', () => {
+  const deck = [[Spel.EIGEN + 'a', 'oma'], ['🐶', 'hond'], [Spel.EIGEN + 'b', 'opa'], ['🐱', 'kat']];
+  const G = Spel.nieuw(deck, 30, rng(2));
+  G.pile = [3, 0, 2]; G.card = 1;
+  assert.equal(Spel.zonder(G, id => id === 'a'), 3);
+  assert.equal(G.deck[G.card][1], 'hond', 'de kaart in beeld blijft dezelfde');
+  assert.deepEqual(G.pile.map(i => G.deck[i][1]), ['kat', 'opa'], 'de volgorde blijft');
+  while (!Spel.geraden(G).leeg);
+  Spel.rondeEinde(G, rng(3), 0);
+  assert.deepEqual(G.pile.map(i => G.deck[i][1]).sort(), ['hond', 'kat', 'opa']);
 });
 
 test('herstel: eigen kaarten zonder beeld vallen eruit, en niets over is geen spel', () => {
@@ -481,7 +497,7 @@ test('herstel: eigen kaarten zonder beeld vallen eruit, en niets over is geen sp
   const G = Spel.nieuw(deck, 30, rng(1));
   const opslag = () => JSON.parse(JSON.stringify({ t, mode: 'turn', G }));
   const h = Spel.herstel(opslag(), t, id => id === 'a');
-  assert.deepEqual(h.G.pile, [1]);
+  assert.deepEqual(h.G.pile.map(i => h.G.deck[i][1]), ['hond']);
   assert.deepEqual(Spel.herstel(opslag(), t, () => false).G.pile.length, 2, 'met beeld blijft alles');
   const alleenOma = Spel.nieuw([[Spel.EIGEN + 'a', 'oma']], 30, rng(1));
   const s = JSON.parse(JSON.stringify({ t, mode: 'turn', G: alleenOma }));
