@@ -5,7 +5,8 @@
  * terug, herlaadt en klikt de app weg en terug, met tussenpozen van 30 ms
  * tot 1,2 s. Na elke stap: precies één scherm aan, en dat is het scherm
  * dat het spel zelf denkt; op de overdracht en het spelen bestaat er een
- * potje. Om de 40 stappen vijf tellen niets, en dan moet er iets aan te
+ * potje, en zijn de kaarten die er liggen en die geraden zijn samen het
+ * deck. Om de 40 stappen vijf tellen niets, en dan moet er iets aan te
  * tikken zijn. Geen fout in de pagina.
  *
  * Draaien: npm run test:chaos            (zaad 1, 300 stappen)
@@ -67,6 +68,12 @@ const rnd = () => (z = (z * 1103515245 + 12345) % 2147483648) / 2147483648;
     if (aan.length !== 1) mis.push('schermen aan: ' + (aan.join(', ') || 'geen'));
     else if (aan[0] !== 's-' + __tijd.screen) mis.push(`het spel denkt ${__tijd.screen}, in beeld is ${aan[0]}`);
     if (['handoff', 'play'].includes(__tijd.screen) && !__tijd.G) mis.push('geen potje op ' + __tijd.screen);
+    const G = __tijd.G;
+    if (G) {
+      const r = G.round - 1, ligt = G.pile.length + (G.card === null ? 0 : 1), telt = G.scores[0][r] + G.scores[1][r];
+      if (ligt + telt !== G.deck.length) mis.push(`kaarten kwijt of dubbel: ${ligt} over en ${telt} geraden van ${G.deck.length}`);
+      if (__tijd.screen === 'handoff' && G.card !== null) mis.push('een kaart in beeld onder de overdracht');
+    }
     return mis;
   }).catch(() => []);
 

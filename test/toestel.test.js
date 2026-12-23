@@ -234,6 +234,83 @@ async function update(browser) {
   }
 }
 
+/* De app gaat weg op het moment dat een beurt eindigt of begint. Drie
+   eindes, elk herladen terwijl de laatste kaart nog vliegt of het stempel er
+   ligt: de punten van die beurt moeten er na het herladen staan. En één
+   begin: verborgen tussen het startsein en de eerste kaart mag de beurt niet
+   onder de overdracht beginnen, want dan loopt er een klok en raakt een
+   kaart zoek. Over http: op file:// overleeft de opslag van een verse
+   context de eerste herlaadbeurt niet altijd. */
+async function wegOpDeGrens(browser) {
+  const srv = http.createServer((q, r) => {
+    r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    r.end(fs.readFileSync(path.join(ROOT, 'index.html')));
+  });
+  await new Promise(k => srv.listen(0, k));
+  const url = `http://localhost:${srv.address().port}/?debug`;
+  const open = async () => {
+    const page = await (await browser.newContext()).newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('tijdisom.welkom', '1');
+      localStorage.setItem('tijdisom.settings', JSON.stringify({ size: 16, secs: 20 }));
+    });
+    await page.goto(url); await page.waitForTimeout(400);
+    await page.click('#btnStart'); await page.waitForTimeout(600);
+    return page;
+  };
+  const inBeurt = p => p.waitForFunction(() => __tijd.screen === 'play' && __tijd.G.card !== null, null, { timeout: 10000 });
+  const einde = async (naam, ronde, leeg) => {
+    const page = await open();
+    await page.click('#btnStartTurn'); await inBeurt(page);
+    const voor = await page.evaluate(([ronde, leeg]) => {
+      const G = __tijd.G, r = ronde - 1;
+      G.round = ronde;
+      for (let i = 0; i < r; i++) G.scores[0][i] = G.deck.length;
+      const n = leeg ? G.pile.length : 3;
+      for (let i = 0; i < n; i++) __tijd.Spel.geraden(G);
+      const team = G.team;
+      if (leeg) document.querySelector('#btnGoed').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+      else __tijd.timeUp();
+      return { team, scores: JSON.stringify(G.scores), n: G.deck.length };
+    }, [ronde, leeg]);
+    await page.reload(); await page.waitForTimeout(900);
+    const na = await page.evaluate(() => {
+      const G = __tijd.G || JSON.parse(localStorage.getItem('tijdisom.game')).G;
+      return { scherm: __tijd.screen, team: G.team, ronde: G.round, pile: G.pile.length, scores: JSON.stringify(G.scores) };
+    });
+    ok(na.scores === voor.scores, `weg op de grens (${naam}): de stand was ${voor.scores} en is na herladen ${na.scores}`);
+    const uit = leeg && ronde === 3;
+    ok(na.scherm === (uit ? 'winner' : 'handoff'), `weg op de grens (${naam}): na herladen op ${na.scherm}`);
+    if (!leeg) ok(na.team === 1 - voor.team, `weg op de grens (${naam}): de andere ploeg is niet aan de beurt`);
+    if (leeg && !uit) ok(na.team === voor.team && na.ronde === ronde + 1 && na.pile === voor.n,
+      `weg op de grens (${naam}): de volgende ronde klopt niet: ${JSON.stringify(na)}`);
+    await page.context().close();
+  };
+  const begin = async () => {
+    const page = await open();
+    await page.evaluate(() => {
+      let weg = false;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => weg });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => weg ? 'hidden' : 'visible' });
+      const go = __tijd.Snd.go;
+      __tijd.Snd.go = () => {
+        go();
+        setTimeout(() => { weg = true; document.dispatchEvent(new Event('visibilitychange')); window.__weg = true; }, 40);
+      };
+    });
+    await page.click('#btnStartTurn');
+    await page.waitForFunction(() => window.__weg, null, { timeout: 10000 });
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(() => ({ scherm: __tijd.screen, card: __tijd.G.card, pile: __tijd.G.pile.length, n: __tijd.G.deck.length }));
+    ok(r.scherm === 'handoff' && r.card === null && r.pile === r.n,
+       'weg op de grens (startsein): de beurt begon onder de overdracht: ' + JSON.stringify(r));
+    await page.context().close();
+  };
+  try {
+    await Promise.all([einde('tijd om', 1, false), einde('stapel leeg', 1, true), einde('laatste ronde', 3, true), begin()]);
+  } finally { srv.close(); }
+}
+
 (async () => {
   const browser = await launch();
   const STANDEN = [
@@ -245,6 +322,7 @@ async function update(browser) {
     ['oud toestel', () => oudToestel(browser)],
     ['kapotte release', () => kapotteRelease(browser)],
     ['update', () => update(browser)],
+    ['weg op de grens', () => wegOpDeGrens(browser)],
   ];
   for (const [naam, toets] of STANDEN) {
     try { await toets(); }

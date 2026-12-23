@@ -4149,6 +4149,11 @@ toont die resttijd). Dat dekt ook herladen, vergrendelen en een toestel dat
 de app opruimt. Voorheen werd een onderbroken beurt overgespeeld, met
 kaarten die de ploeg al gezien had.
 
+Een beurt die eindigt, bewaart zichzelf meteen (`bewaarEinde()`): bij tijd
+om en op de tik van de laatste kaart, op een kopie zoals ze na de wissel is.
+Alleen op de overdracht bewaren liet een gat van ruim een seconde (stempel en
+omdraai) waarin herladen de hele beurt wiste, gemeten tot zestien punten.
+
 Na een herlaadbeurt ligt onze invoer nog in de geschiedenis; `backGuard`
 wordt bij de start uit `history.state` gelezen, anders kwam er een tweede
 bij en deed de eerste veeg op de titel niets.
@@ -4170,6 +4175,13 @@ heette nog `handoff`, dus er werd niets afgebroken, en aftellen en beurt
 liepen op hun timers in de achtergrond. Nu breekt wegklikken het dichtdraaien
 af (`stopPauzeDicht()`, het paneel blijft liggen) en begint start niet als de
 app uit beeld is (de kaart komt terug, zoals bij een afgebroken aftellen).
+
+Een derde omdraai is die op nul, van het startsein naar het eerste woord
+(0,14 s). Wegklikken brak het aftellen af, maar de omdraai liep door en begon
+de beurt onder de overdracht: een klok die liep, en een kaart die bij de
+volgende start uit de ronde viel. De omdraai kijkt nu of er nog geteld wordt.
+`test/toestel.test.js` ("weg op de grens") toetst beide, en
+`npm run test:chaos` telt na elke stap de kaarten.
 
 `Snd.stil()` zet de audiocontext stil zodra de app uit beeld raakt: anders
 speelde de staart van de fanfare of de ploegklank van een beurt die in de
