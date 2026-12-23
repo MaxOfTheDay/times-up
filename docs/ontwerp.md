@@ -119,6 +119,15 @@ en een woord dat de kaart moeilijker of makkelijker maakt ook. Blijf dus bij
 "zoals een vierjarige het zou zeggen", en zet het in `--ink-2` zonder kader:
 het teken is de mededeling, het woord is het bijschrift.
 
+Bijschrift is geen kleine letter: de omschrijver leest het met de telefoon op
+een armlengte. Het woord is 6% van de kortste zijde van de kaart, tussen 12
+en 32 px (`sizeCard()`), dus 22 px op een telefoon van 412 breed. Op 4,5% was
+dat 17 px, op een tablet 20 px. Op 6,6% en 36 px paste het ook nog, maar ging
+het woord met het teken wedijveren. Het teken levert er een paar pixels voor
+in (238 naar 232 px op 412 breed). Het langste woord van de bak past dan op
+elke maat op één regel; `test/deck.test.js` meet dat op 320 px, dwars op
+568x320, op een telefoon en op een tablet.
+
 ## Wie niet kijkt, hoort hetzelfde
 
 Alle knoppen hadden al een label, maar wat ernaast stond niet. Een
