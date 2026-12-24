@@ -2179,6 +2179,31 @@ klein genoeg om te laten.
 Een SVG-filter met `feMorphology` gaf hetzelfde beeld, maar `filter: url()`
 op HTML is in Safari niet te vertrouwen, en het rekent net zo goed elk beeld.
 
+**De tekens zijn vectoren.** De emoji van een Android-telefoon is een
+plaatje van 136 px. Op een telefoon met 3 pixels per punt tekent de kaart
+hem op 700 schermpixels, vijf keer uitgerekt, en dan is alles wazig: de
+randen van het teken en de inktlijn die de pen ervan afleidt, naast een
+kaartrand en een woord die wel scherp zijn. Het canvas was niet te klein;
+de bron was het. Verscherpen helpt een rand, maar maakt geen snorhaar die er
+niet in zit.
+
+Daarom zit Noto Color Emoji als vectorletter (COLRv1) in de app, alleen de
+275 emoji uit `DECKS`: 243 kB, "Kaartbeeld", gemaakt door `tools/emoji.py`.
+Het zijn de vlakke tekeningen van Noto, dichter bij de vlakke inkten van het
+bord dan de glanzende die nieuwe telefoons zelf hebben, en op elk toestel
+dezelfde. Een teken tekenen kost evenveel als eerst (mediaan 119 tegen
+123 ms met de CPU vier keer vertraagd en zonder grafische kaart). De prijs
+is de download: 462 kB in plaats van 214 kB (gzip), eens per release.
+
+- Een canvas wacht niet op een letter. `haalKaartbeeld()` vraagt hem na de
+  start, en wat dan al getekend is, tekent de pen over.
+- Safari tekent COLRv1 niet en slaat de letter over door `tech()`; daar
+  blijft de emoji van het toestel (Apple, 160 px).
+- De letter staat op elke plek waar een kaart staat (`--font-teken`), ook
+  klein, zodat een kaart in de lijst hetzelfde beeld heeft als in het spel.
+- Een nieuwe emoji in `DECKS` vraagt een nieuwe letter; `deck.test.js` valt
+  om als dat vergeten is.
+
 **Niet vlakker maken.** Een filter dat de emoji tot een paar tinten
 terugbrengt, maakt ze echt vlak als de mascottes, maar gezichten worden
 modder en elke emoji-set breekt anders. Dezelfde les als bij de
@@ -4502,7 +4527,8 @@ Gemeten en goed, niet aangeraakt:
 - Lang spelen: na zes potjes blijven knopen, luisteraars en lopende
   intervallen gelijk; de heap groeit 0,2 MB per potje (`tijdisom.gezien`).
 - Offline na het eerste bezoek werkt, en de app opent uit de kast in
-  ongeveer 0,3 s. Het eerste bezoek haalt 208 kB (gzip), op traag 4G 1,2 s.
+  ongeveer 0,3 s. Het eerste bezoek haalde toen 208 kB (gzip), op traag 4G
+  1,2 s; met de kaarttekens als vectoren is dat 462 kB.
 - De gemiste beelden onder het aftellen op 4x zijn de compositor die
   zonder grafische kaart rastert, geen script: op 1x vallen er geen.
 

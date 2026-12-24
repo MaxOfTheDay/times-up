@@ -83,6 +83,26 @@ const ok = (c, m) => { if (!c) fails.push(m); };
   });
   ok(!tofu.length, 'emoji zonder glyph: ' + tofu.join(', '));
 
+  /* Elke emoji zit in de ingebakken letter (tools/emoji.py): anders valt
+     die ene kaart stil terug op het wazige plaatje van het toestel. Dezelfde
+     letter op halve maat: wat dan niet half zo breed is, komt ergens anders
+     vandaan. */
+  const buiten = await page.evaluate(async () => {
+    const regel = [...document.styleSheets].flatMap(s => [...s.cssRules])
+      .find(r => r instanceof CSSFontFaceRule && /Kaartbeeld/.test(r.style.getPropertyValue('font-family')));
+    if (!regel) return ['geen @font-face Kaartbeeld'];
+    const src = regel.style.getPropertyValue('src');
+    for (const [naam, maat] of [['Heel', '100%'], ['Half', '50%']]) {
+      const f = new FontFace(naam, src, { sizeAdjust: maat });
+      document.fonts.add(f); await f.load();
+    }
+    const cv = document.createElement('canvas').getContext('2d');
+    const breed = (naam, e) => { cv.font = `64px ${naam}, sans-serif`; return cv.measureText(e).width; };
+    return Object.values(window.__tijd.DECKS).flat()
+      .filter(([e]) => Math.abs(breed('Half', e) * 2 - breed('Heel', e)) > 1).map(k => k.join('='));
+  });
+  ok(!buiten.length, 'niet in de ingebakken letter, draai tools/emoji.py: ' + buiten.join(', '));
+
   /* Het woord op de speelkaart staat op één regel en eindigt anders op een
      beletselteken: dan weet de omschrijver niet welk woord telt. */
   const maat = page.viewportSize();

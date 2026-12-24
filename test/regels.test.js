@@ -16,7 +16,10 @@ const assert = require('node:assert/strict');
 
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
 const regels = html.split('\n');
-const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+/* Zonder de ingebakken letters: over een regel van 300.000 tekens doet een
+   zoekopdracht een minuut. */
+const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'))
+  .replace(/base64,[A-Za-z0-9+/=]{500,}/g, 'base64,');
 const s0 = html.indexOf('<script id="spelkern">');
 const hoofd = html.slice(html.indexOf('<script>', s0), html.lastIndexOf('</script>'));
 const regelVan = i => html.slice(0, i).split('\n').length;
@@ -36,7 +39,7 @@ function cssRegels() {
   let m;
   while ((m = re.exec(t))) {
     const sel = m[1].replace(/@[^{]*$/, '').trim();
-    uit.push({ sel, body: m[2], regel: regelVan(html.indexOf('<style>') + m.index) });
+    uit.push({ sel, body: m[2], regel: regelVan(html.indexOf('<style>')) + t.slice(0, m.index).split('\n').length - 1 });
     i++;
   }
   return uit;
