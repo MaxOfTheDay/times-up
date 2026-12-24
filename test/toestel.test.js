@@ -237,6 +237,110 @@ async function update(browser) {
   }
 }
 
+/* Een vers toestel met een weg naar het beginscherm: het vel komt niet bij
+   de eerste start, wel na het eerste uitgespeelde potje en vóór de eerste
+   eigen kaart, en samen hoogstens één keer. Na "nu niet" gaat de maker
+   alsnog open. */
+async function velOpTijd(browser) {
+  const open = async () => {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto(APP_URL); await page.waitForTimeout(400);
+    await page.evaluate(() => window.__tijd.toonInstall('menu'));
+    await page.waitForTimeout(1500);
+    return page;
+  };
+  const vel = page => page.evaluate(() => !document.querySelector('#installVel').hidden);
+  const scherm = page => page.evaluate(() => window.__tijd.screen);
+
+  let page = await open();
+  ok(!await vel(page), 'vel: het komt op bij de eerste start, vóór er gespeeld is');
+  await page.click('#btnStart'); await page.waitForTimeout(600);
+  await page.evaluate(() => { const T = window.__tijd; T.G.scores = [[2, 1, 0], [1, 0, 0]]; T.winner(); });
+  await page.waitForFunction(() => !document.querySelector('#btnHome').classList.contains('neer'));
+  await page.click('#btnHome'); await page.waitForTimeout(500);
+  ok(!await vel(page), 'vel: het valt over de titel die nog binnenkomt');
+  await page.waitForTimeout(1300);
+  ok(await vel(page), 'vel: het komt niet op na het eerste potje');
+  await page.click('#ivLater'); await page.waitForTimeout(200);
+  ok(await scherm(page) === 'title', 'vel: "nu niet" op de titel gaat ergens anders heen');
+  await page.click('#btnGear'); await page.click('#rijEigen'); await page.waitForTimeout(200);
+  ok(!await vel(page) && await scherm(page) === 'maker', 'vel: het komt een tweede keer');
+  await page.context().close();
+
+  page = await open();
+  await page.click('#btnGear'); await page.click('#rijEigen'); await page.waitForTimeout(200);
+  ok(await vel(page) && await scherm(page) === 'setup', 'vel: het komt niet vóór de eerste eigen kaart');
+  await page.click('#ivLater'); await page.waitForTimeout(200);
+  ok(!await vel(page) && await scherm(page) === 'maker', 'vel: na "nu niet" gaat de maker niet open');
+  await page.context().close();
+}
+
+/* Een laptop: spatie en pijl naar rechts zijn goed, pijl naar links pas, Esc
+   de pauze. Vasthouden telt één keer, de knop zakt, en wie na de bel doortikt
+   begint niet de beurt van de ander. Bij Nog een keer begint wie verloor. */
+async function laptop(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  await page.addInitScript(() => {
+    try { localStorage.setItem('tijdisom.settings', JSON.stringify({ size: 16, secs: 60 })); } catch (e) {}
+  });
+  await page.goto(APP_URL); await page.waitForTimeout(400);
+  const T = f => page.evaluate(f);
+  const druk = async (k, ms) => { await page.keyboard.press(k); await page.waitForTimeout(ms || 330); };
+  const stand = () => T(() => ({ g: window.__tijd.G.gained, n: window.__tijd.G.pile.length, k: window.__tijd.G.card }));
+  const speelt = () => page.waitForFunction(() => window.__tijd.screen === 'play' && window.__tijd.G.card !== null, null, { timeout: 9000 });
+
+  await page.click('#btnStart'); await page.waitForTimeout(2200);
+  await druk(' ', 1200);
+  ok(await T(() => window.__tijd.screen) === 'play', 'laptop: spatie op de overdracht start de beurt niet');
+  await druk(' '); await druk('Escape', 900);
+  ok(await T(() => window.__tijd.screen) === 'handoff', 'laptop: Esc breekt het aftellen niet af');
+  await druk(' '); await speelt(); await page.waitForTimeout(300);
+
+  await page.keyboard.down(' ');
+  ok(await T(() => document.querySelector('#btnGoed').classList.contains('tik')), 'laptop: goed zakt niet in bij de spatie');
+  for (let i = 0; i < 4; i++) { await page.keyboard.down(' '); await page.waitForTimeout(100); }
+  await page.keyboard.up(' '); await page.waitForTimeout(330);
+  ok((await stand()).g === 1, `laptop: een vastgehouden spatie telt ${(await stand()).g} keer`);
+  await druk('ArrowRight');
+  ok((await stand()).g === 2, 'laptop: pijl naar rechts is geen goed');
+  const voor = await stand();
+  await druk('ArrowLeft');
+  const na = await stand();
+  ok(na.g === 2 && na.n === voor.n && na.k !== voor.k, 'laptop: pijl naar links is geen pas');
+  // Pas met de muis zet de focus op pas; de spatie blijft goed.
+  await page.click('#btnPas'); await page.waitForTimeout(330);
+  await druk(' ');
+  ok((await stand()).g === 3, 'laptop: na een klik op pas past de spatie');
+  await druk('Escape', 600);
+  ok(await T(() => !document.querySelector('#pauze').hidden), 'laptop: Esc opent de pauze niet');
+  await druk('ArrowRight');
+  ok((await stand()).g === 3, 'laptop: een pijl telt tijdens de pauze');
+  await druk('Escape', 900);
+  ok(await T(() => document.querySelector('#pauze').hidden), 'laptop: Esc sluit de pauze niet');
+  await druk(' ');
+  ok((await stand()).g === 4, 'laptop: na de pauze is de spatie geen goed');
+  // Met Tab op de klokknop: de spatie drukt op de klokknop.
+  await page.keyboard.press('Tab');
+  await page.focus('#btnPauze'); await druk(' ', 600);
+  ok((await stand()).g === 4 && await T(() => !document.querySelector('#pauze').hidden), 'laptop: spatie op een knop met de focus drukt er niet op');
+  await druk('Escape', 900);
+
+  await T(() => window.__tijd.timeUp());
+  for (let i = 0; i < 25; i++) await druk(' ', 140);
+  ok(await T(() => window.__tijd.screen) === 'handoff' && await T(() => document.querySelector('#btnStartTurn').classList.contains('neer')),
+    'laptop: doortikken op de spatie na de bel begint de volgende beurt');
+
+  for (const [scores, wie] of [[[[5, 0, 0], [2, 0, 0]], 1], [[[1, 0, 0], [2, 3, 0]], 0]]) {
+    await page.evaluate(s => { window.__tijd.G.scores = s; window.__tijd.winner(); }, scores);
+    await page.waitForFunction(() => !document.querySelector('#btnAgain').classList.contains('neer'));
+    await page.click('#btnAgain'); await page.waitForTimeout(500);
+    const r = await T(() => ({ team: window.__tijd.G.team, op: ['A', 'B'].filter(x => document.querySelector('#hoSide' + x).classList.contains('up')).join('') }));
+    ok(r.team === wie && r.op === 'AB'[wie], `Nog een keer: ploeg ${wie} verloor, maar ${r.team} begint (rechtop: ${r.op})`);
+    await page.waitForTimeout(700);
+  }
+  await page.context().close();
+}
+
 /* De app gaat weg op het moment dat een beurt eindigt of begint. Drie
    eindes, elk herladen terwijl de laatste kaart nog vliegt of het stempel er
    ligt: de punten van die beurt moeten er na het herladen staan. En één
@@ -326,6 +430,8 @@ async function wegOpDeGrens(browser) {
     ['kapotte release', () => kapotteRelease(browser)],
     ['update', () => update(browser)],
     ['weg op de grens', () => wegOpDeGrens(browser)],
+    ['het vel na het eerste potje', () => velOpTijd(browser)],
+    ['een laptop', () => laptop(browser)],
   ];
   for (const [naam, toets] of STANDEN) {
     try { await toets(); }
