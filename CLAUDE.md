@@ -268,7 +268,10 @@ elk onder zijn dier. De wake lock blijft hier aan, begrensd op
 `#kijk`) krijgt de inktlijn van Vos en Uil, 4 px (2 px op de kleine
 plaatjes), één keer getekend op een canvas door `Pen` via `zetTeken()`,
 nooit als CSS-filter: dat rekent elk beeld opnieuw en gaf gaten en trapjes.
-Niet vlakker maken met een filter. De mascottes en de rondetekens nemen voor hun lijn
+De emoji zelf is een vector: Noto (COLRv1), alleen die uit `DECKS`,
+ingebakken als "Kaartbeeld" (`--font-teken`, op elke plek waar een kaart
+staat), want het plaatje van het toestel is wazig op kaartmaat. Safari
+houdt de emoji van het toestel. Niet vlakker maken met een filter. De mascottes en de rondetekens nemen voor hun lijn
 `max(eigen dikte, min(var(--pen), plafond))`; `penLijn()` zet `--pen` per
 svg, zodat geen lijn dunner wordt dan 2,3 px op het scherm. Een nieuw
 gebruik buiten `svgUse()` meld je daar aan.
@@ -553,7 +556,9 @@ plafond: `poolFor()` geeft alle kaarten tot en met die moeilijkheid (90, 183,
 - één betekenis los van context, niets cultureel gebonden (mensenwerk, geen
   test ziet het);
 - geen dubbele emoji of woorden, ook niet over de standen heen;
-- geen ZWJ-reeksen en geen huidskleur-modifiers.
+- geen ZWJ-reeksen en geen huidskleur-modifiers;
+- na een nieuwe emoji: `tools/emoji.py` draaien, anders zit haar tekening
+  niet in de ingebakken letter (`test/deck.test.js` valt dan om).
 
 Hoe nieuw een emoji mag zijn is een keuze: de test meet alleen de machine die
 hem draait. Op het toestel zelf haalt `zonderLeegVak()` wat als leeg vak
