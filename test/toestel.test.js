@@ -341,6 +341,40 @@ async function laptop(browser) {
   await page.context().close();
 }
 
+/* De schuifbalk met een muis: aan de rand van het venster en niet naast de
+   kolom, de kolom in het midden, het wiel rolt ook naast de kolom, en wie de
+   balk op Gewone sleept ziet de letter tot hij loslaat. Playwright verbergt
+   schuifbalken standaard, dus dit is een eigen browser. */
+async function schuifbalk() {
+  const browser = await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 1000, height: 700 } })).newPage();
+    await page.addInitScript(() => { try { localStorage.setItem('tijdisom.welkom', '1'); } catch (e) {} });
+    await page.goto(APP_URL); await page.waitForTimeout(400);
+    await page.click('#btnGear'); await page.waitForTimeout(500);
+    const meet = s => page.evaluate(s => {
+      const sc = document.querySelector(s + ' .setup-scroll'), k = sc.querySelector('.field, .cards').getBoundingClientRect();
+      return { rechts: innerWidth - sc.getBoundingClientRect().right, midden: (k.left + k.right) / 2, breed: k.width, top: sc.scrollTop };
+    }, s);
+    const m = await meet('#s-setup');
+    ok(m.rechts <= 8, `schuifbalk: ${m.rechts} px van de rand van het venster`);
+    ok(Math.abs(m.midden - 500) <= 1 && Math.abs(m.breed - 528) <= 1, `schuifbalk: de kolom staat op ${m.midden}, ${m.breed} breed`);
+    await page.mouse.move(60, 400); await page.mouse.wheel(0, 100); await page.waitForTimeout(300);
+    ok((await meet('#s-setup')).top > 0, 'schuifbalk: het wiel rolt niet naast de kolom');
+
+    await page.click('#rijGewoon'); await page.waitForTimeout(500);
+    await page.mouse.move(992, 125); await page.mouse.down();
+    await page.mouse.move(992, 350, { steps: 6 }); await page.waitForTimeout(200);
+    const s = await page.evaluate(() => ({
+      top: document.querySelector('#s-kaarten .setup-scroll').scrollTop,
+      bel: !document.querySelector('#cbBel').hidden && document.querySelector('#cbBel').textContent,
+      greep: getComputedStyle(document.querySelector('#cbGreep')).display }));
+    ok(s.top > 0 && /^[B-Z]$/.test(s.bel) && s.greep === 'none', `schuifbalk: slepen geeft ${JSON.stringify(s)}`);
+    await page.mouse.up(); await page.mouse.move(500, 350); await page.waitForTimeout(100);
+    ok(await page.evaluate(() => document.querySelector('#cbBel').hidden), 'schuifbalk: de letter blijft staan na het loslaten');
+  } finally { await browser.close(); }
+}
+
 /* De app gaat weg op het moment dat een beurt eindigt of begint. Drie
    eindes, elk herladen terwijl de laatste kaart nog vliegt of het stempel er
    ligt: de punten van die beurt moeten er na het herladen staan. En één
@@ -432,6 +466,7 @@ async function wegOpDeGrens(browser) {
     ['weg op de grens', () => wegOpDeGrens(browser)],
     ['het vel na het eerste potje', () => velOpTijd(browser)],
     ['een laptop', () => laptop(browser)],
+    ['de schuifbalk met een muis', schuifbalk],
   ];
   for (const [naam, toets] of STANDEN) {
     try { await toets(); }

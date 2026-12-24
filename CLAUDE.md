@@ -538,7 +538,10 @@ bovenaan Gewone en "In elk potje" bovenaan Eigen; terug brengt je op
 Instellingen (`terug()`). Onder Gewone één regel (het aantal in de bak, de
 sleuf), en bij het scrollen een greep rechts die je sleept, met de letter
 groot ernaast (`.cb-greep`, `.cb-bel`); in rust staat er niets naast het
-raster. Twee soorten stukken, elk één betekenis: een rij
+raster. Met een muis is er geen greep maar een schuifbalk: één platte lijn
+inkt (`--balk-b`) aan de rand van het venster, onder de uitgang, en de letter
+komt ernaast als je haar sleept. Het rolvlak is dan zo breed als het scherm,
+zodat het wiel overal rolt. Twee soorten stukken, elk één betekenis: een rij
 keuzeknoppen kiest er één, een rij in een `.lijst` gaat naar een scherm (de
 pijl) of schakelt (`.knop`, goud is aan). Een rij zakt niet in; een druk kleurt hem. De keuzes zijn rijen
 keuzeknoppen, geen schuif. Drie lagen tekst: hoofdletters alleen voor de

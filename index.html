@@ -915,6 +915,39 @@ button.mk-sluiter:active, button.mk-staf.klaar:active {
 @media (max-width: 592px) and (max-height: 559px) {
   .lade .cards { margin-right: calc(var(--corner) + var(--tap) - var(--s-4) + var(--s-2)); }
 }
+
+/* Met een muis staat er een schuifbalk, en die is getekend: één platte lijn
+   inkt aan de rand van het venster, donkerder onder de muis. Het rolvlak is
+   daarvoor zo breed als het scherm en de kolom staat in het midden door haar
+   marge: zo hangt de balk niet midden op het papier, en rolt het wiel ook
+   naast de kolom. De baan begint onder de schaduw van de uitgang en eindigt
+   op --corner van de onderrand, zoals die van de greep. Firefox kent alleen
+   scrollbar-color. Zie "De schuifbalk" in docs/ontwerp.md. */
+@media (hover: hover) and (pointer: fine) {
+  :root { --balk-b: 8px; }
+  .setup-scroll::-webkit-scrollbar, #kijk .panel::-webkit-scrollbar { width: var(--balk-b); }
+  .setup-scroll::-webkit-scrollbar-button, #kijk .panel::-webkit-scrollbar-button { display: none; }
+  .setup-scroll::-webkit-scrollbar-track, #kijk .panel::-webkit-scrollbar-track { background: transparent; }
+  .setup-scroll::-webkit-scrollbar-track {
+    margin-block: calc(var(--corner) + 56px + var(--lift-1) + var(--s-2)) var(--corner);
+  }
+  .setup-scroll::-webkit-scrollbar-thumb, #kijk .panel::-webkit-scrollbar-thumb {
+    min-height: var(--tap); background: var(--ink-2);
+  }
+  .setup-scroll::-webkit-scrollbar-thumb:is(:hover, :active),
+  #kijk .panel::-webkit-scrollbar-thumb:is(:hover, :active) { background: var(--ink); }
+  @supports not selector(::-webkit-scrollbar) {
+    .setup-scroll, #kijk .panel { scrollbar-width: thin; scrollbar-color: var(--ink-2) transparent; }
+  }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 593px) {
+  .setup-scroll {
+    --kolom: 560px;
+    width: auto; max-width: none; align-self: stretch; margin-inline: var(--s-1);
+    scrollbar-gutter: stable both-edges;
+    padding-inline: max(var(--s-4), calc(50% - var(--kolom) / 2 + var(--s-4) - var(--s-1) - var(--balk-b)));
+  }
+}
 .field { margin: 0; border: 0; padding: 0; min-width: 0; }
 /* Drie lagen tekst, niet vier: hoofdletters zijn voor de titel en de
    groepskoppen. Een veldnaam is gewone zin-tekst in inkt, zodat hij niet
@@ -1148,6 +1181,12 @@ button.mk-sluiter:active, button.mk-staf.klaar:active {
   box-shadow: var(--lift-1) var(--lift-1) 0 var(--ink);
   font-size: var(--fs-6); line-height: 1; color: var(--ink);
   pointer-events: none;
+}
+/* Eén balk per lijst: wie een muis heeft sleept de schuifbalk, en de letter
+   komt daarnaast. */
+@media (hover: hover) and (pointer: fine) {
+  .cb-greep { display: none; }
+  .cb-bel { right: calc(var(--s-1) + var(--balk-b) + var(--s-3)); }
 }
 /* Geen eigen rolgebied binnen een scherm dat zelf al rolt: dat maakte van
    de kaartenlijst een kijkgaatje van twee rijen hoog. */
@@ -1429,7 +1468,7 @@ button.mk-sluiter:active, button.mk-staf.klaar:active {
 @media (orientation: landscape) and (max-height: 560px) {
   #s-maker { --mk: min(100dvh - 150px, 280px); }
   #s-maker .setup-scroll.maker {
-    max-width: 640px;
+    --kolom: 640px; max-width: 640px;
     display: grid; grid-template-columns: auto 256px; justify-content: center;
     grid-template-areas: "kop kop" "kaart soort" "kaart rest";
     align-items: start; align-content: start; column-gap: var(--s-5); row-gap: var(--s-3);
@@ -1438,6 +1477,10 @@ button.mk-sluiter:active, button.mk-staf.klaar:active {
   .mk-kaart { grid-area: kaart; }
   .mk-soort { grid-area: soort; width: 256px; }
   .mk-rest { grid-area: rest; width: 256px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (hover: hover) and (pointer: fine) and (min-width: 593px) {
+  #s-maker .setup-scroll.maker { max-width: none; }
 }
 
 /* ---- Installeren ------------------------------------------------------
@@ -5025,11 +5068,33 @@ let verbergGreep = () => {};
   };
   const verberg = () => {
     clearTimeout(weg); weg = null;
-    greep.classList.remove("aan", "vast"); bel.hidden = true; vast = null;
+    greep.classList.remove("aan", "vast"); bel.hidden = true; vast = null; sleept = false;
   };
   const rust = () => { clearTimeout(weg); weg = setTimeout(() => { if (!vast) verberg(); }, RUST); };
+  /* Met een muis sleep je de schuifbalk zelf (de greep is er dan niet) en
+     komt de letter naast het midden van de duim. Een druk op de balk komt
+     binnen als een druk op het rolvlak, tegen zijn rechterrand; het
+     loslaten meldt niet elke browser, dus de eerste beweging zonder knop
+     telt ook. */
+  let sleept = false;
+  const plaatsLetter = () => {
+    const b = baan(), h = sc.clientHeight;
+    const duim = Math.max(48, b.lengte * h / sc.scrollHeight);
+    bel.style.top = (b.boven + sc.scrollTop / max() * (b.lengte - duim) + duim / 2 - 40) + "px";
+    bel.textContent = letterNu(); bel.hidden = false;
+  };
+  const balkLos = () => { if (sleept) { sleept = false; bel.hidden = true; } };
+  sc.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button || e.target !== sc || !gewoon()) return;
+    if (e.clientX < sc.getBoundingClientRect().right - 12) return;
+    sleept = true; plaatsLetter();
+  });
+  for (const t of ["pointerup", "mouseup", "pointercancel", "blur"]) addEventListener(t, balkLos, true);
+  addEventListener("pointermove", e => { if (sleept && !e.buttons) balkLos(); }, { passive: true });
   sc.addEventListener("scroll", () => {
     if (!gewoon()) { verberg(); return; }
+    if (sleept) { plaatsLetter(); return; }
+    if (!greep.offsetParent) return;       // met een muis: geen greep
     plaats();
     if (vast) { bel.textContent = letterNu(); return; }
     if (!greep.classList.contains("aan")) greep.classList.add("aan");
