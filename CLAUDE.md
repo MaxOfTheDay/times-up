@@ -292,7 +292,9 @@ en pas op; de punten blijven. De laatste vijf tellen wiebelt de kaart, één
 heen-en-weer per seconde op de tik (`.cardslot.hurry`), symmetrisch, met
 `--e-vloei`.
 
-**De worp verklapt zichzelf niet.** Zolang er geloot wordt is de grond die
+**De worp verklapt zichzelf niet.** Er wordt geloot vanaf de titel en na een
+gelijkspel; bij Nog een keer begint wie verloor (`Spel.verliezer()`), zonder
+worp en meteen op zijn kleur. Zolang er geloot wordt is de grond die
 van de titel (papier, inkten punten); de ploegkleur groeit als een cirkel uit
 de startknop als de worp landt (`veldHo.onthul()`). Laat de achtergrond niet
 meeflikkeren. De balk van het venster (`theme-color`) en de namen voor wie
@@ -410,7 +412,10 @@ ploegkleur.
 de balk zo breed als dat geheel, alles samen in het midden. De opdrachtkaart
 en de eindkaart zijn dan even breed als de speelkaart, en het merk groeit
 mee. Aanraking houdt
-de knoppen aan de randen, waar de duimen zitten.
+de knoppen aan de randen, waar de duimen zitten. Toetsen tijdens de beurt
+(`spelToets()`): spatie en pijl naar rechts zijn goed, pijl naar links pas,
+Esc de pauze (op het aftellen: afbreken). Een toets klikt op de knop zelf,
+nooit een eigen weg naar `Spel`.
 
 **Pauze legt het spel weg en draait de kaart om, zonder sluier.** De grond
 blijft vlak in de ploegkleur (hij zegt wie er speelt); wat verandert is de
@@ -445,14 +450,15 @@ onder 400 Hz als drager, en geen cue die in het telefoonmodel uit
 `docs/ontwerp.md` meer dan 8 dB onder `goed()` zakt (de klok uitgezonderd).
 Leen geen klank: een cue klinkt alleen waar haar betekenis geldt. **Eén
 geluid tegelijk**: een gebeurtenis die er een andere opvolgt, wacht tot die
-uitgeklonken is (alleen de tik van de klok mag eronder). Het woordenboek
+uitgeklonken is (alleen de tik van de klok mag eronder); `laatste()` (er ligt nog één kaart)
+wacht op `goed()` en wordt door de volgende tik afgebroken. Het woordenboek
 (gebeurtenis -> geluid, trilling, plekken) staat in `WOORDENBOEK` van
 `test/zintuigen.test.js`; een nieuwe `Snd.x()` of `Tril.x()` krijgt daar een
 regel. Weigeren is overal `nudge()`: schudden, `Snd.nee()` en `Tril.nee()`.
 Minder beweging is niet minder geluid: bij beperkte beweging klinkt wat
 anders bij een beweging hoorde (de telling, de kroon) gewoon.
 `Snd.ploeg` en `Snd.roep` zijn de stem van Vos en Uil en klinken alleen
-waar het dier zelf iets doet: de worp (elke stap `roep`, de landing
+waar het dier zelf iets doet: wie bij Nog een keer begint (`newGame()`), de worp (elke stap `roep`, de landing
 `ploeg`), waar een beurt of ronde overgaat (in `turnEnd`/`endRound`, niet
 in `handoff()`), na de fanfare, thuiskomen na een potje (`naarTitel()`,
 één `roep` per dier als zijn kop boven de rand komt) en een tik op het dier
@@ -480,8 +486,9 @@ is cache eerst, ververs erachter, met `res.ok` vóór `cache.put` en
 pagina verborgen raakt op de titel zonder bewaard potje (`meldNieuw()`).
 Installeren is één vel (`#installVel`, `paintVel()`) met twee ingangen:
 de rij "Op je beginscherm" in Deze telefoon (zonder uitlegzin), en één keer
-vanzelf over de titel bij de eerste start in een browser (`welkom()`,
-`tijdisom.welkom`). Het veld heeft zeven standen (`knop`, `ios`, `menu`,
+vanzelf in een browser: over de titel na het eerste uitgespeelde potje
+(`welkom()`, `tijdisom.gespeeld`) of vóór de eerste eigen kaart
+(`eersteEigen()`); `tijdisom.welkom` zegt dat het kwam. Het veld heeft zeven standen (`knop`, `ios`, `menu`,
 `inapp`, `mac` openen het vel; `delen`, `weg` niet); het vel wisselt per
 stand alleen zijn midden: een gouden knop, of de weg als tegels met een
 pijl, het teken dat je op het toestel ziet en alleen het laatste woord uit
@@ -713,7 +720,8 @@ anders meteen af):
   dat een andere app heeft, een scherm dat in een beurt vergrendelt, een
   oud toestel zonder de nieuwste emoji, een release met een syntaxfout, een
   update met een bewaard potje en oude instellingen uit `test/opslag/`, een
-  app die weggaat op de grens van een beurt) en toetst wat de speler dan ziet of hoort
+  app die weggaat op de grens van een beurt, het installeervel op zijn
+  moment, een laptop met toetsen) en toetst wat de speler dan ziet of hoort
   (`npm run test:toestel`).
 - `test/zintuigen.test.js` toetst het woordenboek van de zintuigen: elke
   cue staat erin, twee gebeurtenissen klinken niet hetzelfde, trillingen

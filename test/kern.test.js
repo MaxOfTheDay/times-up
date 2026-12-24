@@ -111,6 +111,19 @@ test('nieuw: de beginstand', () => {
   assert.deepEqual([...teams].sort(), [0, 1]);
 });
 
+test('nieuw: Nog een keer laat de verliezer beginnen, gelijkspel wordt geloot', () => {
+  for (const opent of [0, 1]) for (let s = 0; s < 10; s++)
+    assert.equal(Spel.nieuw(deckVan(4), 30, rng(s), opent).team, opent);
+  // Wie begint verandert niets aan het schudden.
+  assert.deepEqual(Spel.nieuw(deckVan(8), 30, rng(3), 1).pile, Spel.nieuw(deckVan(8), 30, rng(3)).pile);
+  const teams = new Set(Array.from({ length: 20 }, (_, s) => Spel.nieuw(deckVan(4), 30, rng(s), null).team));
+  assert.deepEqual([...teams].sort(), [0, 1]);
+  const G = potje(4);
+  G.scores = [[3, 0, 0], [1, 0, 0]]; assert.equal(Spel.verliezer(G), 1);
+  G.scores = [[1, 0, 0], [1, 2, 0]]; assert.equal(Spel.verliezer(G), 0);
+  G.scores = [[2, 0, 0], [0, 2, 0]]; assert.equal(Spel.verliezer(G), null);
+});
+
 test('geraden: een punt voor de ploeg aan zet, in de ronde van nu', () => {
   const G = potje(6);
   G.round = 2; G.team = 1;

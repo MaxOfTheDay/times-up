@@ -1095,7 +1095,7 @@ Frame voor frame gefilmd, met een live mock-up ernaast; Max koos deze
 versie.
 
 - De worp loopt op de grond van de titel: papier met inkten punten op 11%
-  (`veldHo.inkt(true)`). Ook bij Nog een keer.
+  (`veldHo.inkt(true)`). Ook bij Nog een keer na een gelijkspel.
 - De knop glijdt van waar je hem indrukte naar zijn plek op de overdracht
   (`rimpelDoor()`, met `--e-los`). De kaart die je zag (het merk, of de
   eindstand bij Nog een keer) draait om: ze wordt smal (`draaiWeg()`), en de
@@ -1108,6 +1108,25 @@ versie.
 De regel daaronder: een druk die de grond verandert, laat de nieuwe grond
 uit de ingedrukte knop groeien. Waar de klok de grond verandert (tijd om,
 ronde om) stroomt de kleur, zoals hieronder bij "De grond stroomt".
+
+### Nog een keer: wie verloor begint
+
+Beginnen is een voordeel: in een simulatie van 20.000 potjes met gelijke
+ploegen (24 kaarten, 30 seconden) wint wie begint 58%, de ander 30%, en 12%
+eindigt gelijk. De stapel is er altijd een keer eerder leeg. Dat is binnen
+één potje niet op te lossen zonder een inhaalbeurt (afgewezen), maar over
+een avond wel: bij Nog een keer begint wie verloor (`Spel.verliezer()`,
+`opent` van `Spel.nieuw()`). Van drie potjes op een avond eindigt dan 8% in
+3-0, tegen 17% met elke keer een worp. En het is een regel die iedereen al
+kent van andere spelletjes.
+
+Er valt dan niets te loten, dus is er geen worp: de overdracht groeit
+meteen in de ploegkleur uit de knop, en `OPENT_WACHT` later, als de cirkel
+rond is, wipt wie begint op zijn eigen stem. Een worp die altijd dezelfde
+uitkomst heeft, zou liegen. Na een gelijkspel, en vanaf de titel, loot het
+spel zoals altijd: vanaf de titel kan het een ander gezelschap zijn. Na een
+herlaadbeurt op de eindstand weet de app nog wie verloor, want `winner()`
+rekent het uit de bewaarde stand.
 
 ### Naar huis groeit uit de knop
 
@@ -2592,6 +2611,26 @@ onder zijn dier.
   er niet tegenover. Bij de worp wippen ze om beurten op tot hij landt, zonder
   rimpel: daar groeit de ploegkleur al uit de knop.
 
+### Toetsen tijdens de beurt
+
+Op een laptop is de muis een omweg: je mikt terwijl je naar de ander kijkt.
+Spatie en pijl naar rechts zijn goed (de grote toets en de kant waar goed
+ligt), pijl naar links is pas, Esc is de pauze. Op het aftellen breekt Esc
+af, en op de overdracht start de spatie de beurt, omdat de startknop daar de
+focus heeft. De toets klikt op de knop zelf (`spelToets()`), dus de knop
+zakt, en de dubbeltik van 280 ms, de weigering van pas en de rest gelden
+ook hier.
+
+- Een vastgehouden toets telt één keer.
+- Een muisklik op pas geeft pas de focus, en dan zou de spatie passen. Dus
+  is de spatie overal goed, behalve voor wie met Tab op een knop ging staan:
+  die drukt op díe knop.
+- Doortikken op de spatie na de bel houdt de startknop ingedrukt, zoals een
+  vinger dat doet (`laatsteVinger`): anders begon de andere ploeg vanzelf.
+
+Er staat nergens een lijstje toetsen: het instellingenscherm is voor
+telefoons, en wie ze probeert vindt ze.
+
 ## Geluid en trilling
 
 **Gemeten, niet gehoord.** Elke cue is weergegeven uit het echte `Snd`-blok in
@@ -2745,6 +2784,15 @@ landing van een dier (die tik klinkt al twee keer). Hoogstens één per
 Niet gedaan: zand bij het omdraaien van de zandloper (opnieuw voorgesteld,
 opnieuw niet: het betekent niets), een eigen klank voor het stempel, en een
 klank voor de startknop die na de bel opveert (wachten is stil).
+
+**De laatste kaart heeft een cue.** Dat de stapel op één na leeg is, zag je
+aan de rand eronder die verdween en aan de streep door pas, maar wie raadt
+kijkt daar niet. `Snd.laatste()` zegt "nog één!": twee keer dezelfde noot
+en dan een kwint omhoog (587, 587, 880 Hz, samen 0,42 s), na de `goed()`
+die haar bracht of na het startsein als een beurt ermee begint. Geen eigen
+trilling: die zou in de `tik` van goed vallen. Wie snel doortikt valt er
+middenin, en dan breekt die tik haar af (`stopLaatste()`, in 24 ms, zodat
+het niet knettert): één geluid tegelijk.
 
 **Geen muziek.** De raders moeten de uitbeelder horen, en de klok bouwt de
 spanning al op in de laatste tien seconden.
@@ -3114,8 +3162,8 @@ Safari op de Mac kan het sinds 17 (Archief, Voeg toe aan Dock) en kreeg
 ook niets. Dat is de minst belangrijke van de vier, maar kost één regel.
 
 Het antwoord is **één vel** (`#installVel`) met **twee ingangen**: de rij
-in Instellingen, en één keer vanzelf bij de eerste start in een browser
-(`welkom()`). Het vel is altijd hetzelfde -- de plaat, "Op je
+in Instellingen, en één keer vanzelf in een browser: na het eerste potje
+(`welkom()`) of vóór de eerste eigen kaart (`eersteEigen()`). Het vel is altijd hetzelfde -- de plaat, "Op je
 beginscherm", knoppen onderaan -- en alleen het midden hangt af van het
 toestel (`paintVel()`). Zo leert de volwassene het één keer.
 
@@ -3128,10 +3176,23 @@ op een smalle telefoon nooit een pijl alleen aan het eind van een regel
 staat. De prijs: op Android met signaal kost installeren nu een tik meer
 (rij, dan Zet erop). Eén vel voor alle toestellen is dat waard.
 
-**Eén keer vanzelf, en alleen op de titel.** De eerste start is bijna
-altijd de volwassene die net de link kreeg, en dat is het enige moment
-waarop installeren echt telt. Het vel komt alleen op de titel (een bewaard
-potje opent op de overdracht), alleen als er een weg is, en de vlag
+**Eén keer vanzelf, als je weet wat je bewaart.** Bij de eerste start
+vraagt het vel iets aan wie nog niets zag, en staat het tussen een kind en
+het spel. Na een uitgespeeld potje (`tijdisom.gespeeld`, gezet in
+`winner()`) is het een antwoord: dit was leuk, zo vind je het terug. Een
+potje dat je halverwege stopt telt niet. Het komt op de titel, `VEL_WACHT`
+(1,3 s) na aankomst: dan is de cirkel uit het huisje rond en zijn Vos en
+Uil uitgesproken. Tikt iemand eerder op spelen, dan komt het de volgende
+keer.
+
+Eén ding kan niet wachten: een eigen kaart. Op een iPhone deelt de app op
+het beginscherm haar opslag niet met Safari, dus kaarten die je in Safari
+maakt, zijn na het installeren weg. Wie zijn eerste eigen kaart wil maken
+en het vel nog niet zag, krijgt het daarom vóór de maker
+(`eersteEigen()`). Na "nu niet" gaat de maker alsnog open; na "Zet erop"
+niet, want dan staat de dialoog van het toestel er al.
+
+Het komt alleen als er een weg is, en de vlag
 `tijdisom.welkom` gaat aan bij het tonen, niet bij het wegtikken: ook wie
 meteen naast het vel op spelen tikt, ziet het niet terug. Kan er niets
 bewaard worden (een privévenster dat `localStorage` weigert), dan niet

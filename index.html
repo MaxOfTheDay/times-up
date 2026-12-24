@@ -2486,7 +2486,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
      kolom links, zodat de kaart in het midden van het scherm staat; "pas"
      hangt in die linkerkolom. Ondergrens van 72 px: een hoofdhandeling staat
      nooit op alleen een min(), anders wordt "goed" kleiner dan "pas". */
-  #s-play.on {
+  #s-play:is(.on, .blijft) {
     --ctrl: max(72px, min(26vh, 148px));
     display: grid;
     grid-template-columns: var(--ctrl) 1fr var(--ctrl);
@@ -2529,7 +2529,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   /* De maat van de speelkaart. Ook de opdrachtkaart en de eindkaart nemen
      haar over (zie onder de tabletmaten): één kaart, twee kanten. */
   :root { --kol: min(600px, calc(100vh - 170px)); }
-  #s-play.on {
+  #s-play:is(.on, .blijft) {
     --spleet: 40px;
     grid-template-columns: var(--ctrl) var(--kol) var(--ctrl);
     grid-template-rows: auto auto;
@@ -2547,7 +2547,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
 /* Laag scherm (telefoon liggend): de overzichtsschermen worden een rij. De
    stand blijft één blok, anders drijven de ploegen uit elkaar. */
 @media (max-height: 520px) {
-  #s-winner.on {
+  #s-winner:is(.on, .blijft) {
     flex-direction: row; flex-wrap: wrap;
     justify-content: center; align-items: center; gap: 3vw;
   }
@@ -3727,8 +3727,8 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
 </section>
 
 <!-- Op je beginscherm: één vel, twee ingangen. De rij in Instellingen opent
-     het, en bij de eerste start in een browser komt het één keer vanzelf op
-     over de titel (welkom()). Het is voor de volwassene, zoals Instellingen:
+     het, en in een browser komt het één keer vanzelf op: over de titel na het
+     eerste potje (welkom()), of vóór de eerste eigen kaart (eersteEigen()). Het is voor de volwassene, zoals Instellingen:
      daarom mag er tekst op. Wat er tussen kop en knoppen staat, hangt af van
      het toestel (paintVel()): een gouden knop als het toestel zelf een
      dialoog heeft, anders de weg als tegels, of "open in Safari" met de link
@@ -3914,14 +3914,16 @@ const Spel = (() => {
       .concat(gewoneGreep(bak, size - mijn.length, rnd, gezien)), rnd);
   }
 
-  function nieuw(deck, secs, rnd) {
+  /* `opent` is de ploeg die begint (de verliezer van het vorige potje);
+     zonder (null) wordt er geloot. */
+  function nieuw(deck, secs, rnd, opent) {
     const rand = rnd || Math.random;
     return {
       deck: deck,
       pile: shuffle(deck.map((_, i) => i), rand),
       card: null,
       round: 1,
-      team: rand() < .5 ? 0 : 1,
+      team: opent === 0 || opent === 1 ? opent : rand() < .5 ? 0 : 1,
       scores: [[0, 0, 0], [0, 0, 0]],
       gained: 0,
       vorige: null,
@@ -4048,6 +4050,12 @@ const Spel = (() => {
     const a = total(G, 0), b = total(G, 1);
     return a === b ? null : (a > b ? 0 : 1);
   }
+  /* Wie bij Nog een keer begint: wie verloor, en bij gelijkspel niemand
+     (null: dan wordt er geloot). */
+  function verliezer(G) {
+    const w = winnaar(G);
+    return w === null ? null : 1 - w;
+  }
   /* Een ronde telt mee op het winnaarsscherm als ze gespeeld is. */
   function gespeeld(G, r) {
     return r < G.round || G.scores[0][r - 1] > 0 || G.scores[1][r - 1] > 0;
@@ -4098,7 +4106,7 @@ const Spel = (() => {
     shuffle, poolFor, bakFor, canHide, drawDeck, eigenId, eigenGreep, zonder,
     nieuw, total, over, beurtKlaar, beurtMs, trek,
     geraden, terug, passen, tijdOm, beurtWissel, rondeEinde, onderbreek,
-    winnaar, gespeeld, herstel
+    winnaar, verliezer, gespeeld, herstel
   };
 })();
 </script>
@@ -4302,7 +4310,7 @@ const Snd = (() => {
      het geluid terugkwam klonk een hele beurt aan cues in één klap. */
   const wekbaar = c => c.state === "running" ||
     !navigator.userActivation || navigator.userActivation.isActive;
-  function tone(freq, dur, type, vol, at, glide) {
+  function tone(freq, dur, type, vol, at, glide, naar) {
     if (!on) return;
     const c = ac(); if (!c || !wekbaar(c)) return;
     const t0 = c.currentTime + (at || 0);
@@ -4316,8 +4324,20 @@ const Snd = (() => {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(vol || .18, t0 + Math.min(.012, dur * .4));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(out() || c.destination);
+    o.connect(g).connect(naar || out() || c.destination);
     o.start(t0); o.stop(t0 + dur + .02);
+    return o;
+  }
+  /* De laatste kaart (laatste()) klinkt na de goed die haar bracht, dus een
+     snelle tik kan er middenin vallen. Eén geluid tegelijk: die tik breekt
+     haar af, in 24 ms zodat het niet knettert. */
+  let laatst = null;
+  function stopLaatste() {
+    if (!laatst) return;
+    const { g, noten } = laatst, t = ctx.currentTime;
+    laatst = null;
+    g.gain.setTargetAtTime(0, t, .005);
+    noten.forEach(o => { try { o.stop(t + .024); } catch (e) {} });
   }
   /* De eerste toon door een koude compressor komt er zo'n 11 dB zachter uit
      (gemeten: de "3" van het eerste aftellen van de avond). unlock() warmt de
@@ -4343,6 +4363,7 @@ const Snd = (() => {
        octaaf is schel). Triangle: square is van de klok, en dit klinkt tot
        vijftien keer per beurt. */
     goed(i) {
+      stopLaatste();
       const s = Math.pow(2, Math.min(i || 0, 7) / 12);
       tone(660 * s, .07, "triangle", .2, 0); tone(990 * s, .10, "triangle", .2, .07);
     },
@@ -4350,12 +4371,12 @@ const Snd = (() => {
        Triangle van 620 naar 470 Hz: lager zakte hij in het telefoonmodel
        10 dB onder goed() en ging hij in een volle kamer verloren; nu 6.
        Zachter dan goed(), nooit luider. */
-    pas()   { tone(620, .09, "triangle", .17, 0, 470); },
+    pas()   { stopLaatste(); tone(620, .09, "triangle", .17, 0, 470); },
     /* Geweigerd: de laatste kaart kun je niet overslaan. Twee gelijke lage
        noten, vlak en zonder veeg -- alles in deze app glijdt of stijgt, dus
        vlak is hier vrij en betekent precies één ding: dit kan niet. Nooit
        hetzelfde geluid als pas(), want dat is een ander bericht. */
-    nee()   { tone(554, .06, "triangle", .22, 0); tone(554, .06, "triangle", .22, .12); },
+    nee()   { stopLaatste(); tone(554, .06, "triangle", .22, 0); tone(554, .06, "triangle", .22, .12); },
     tick(f, v) { tone(f || 1600, .022, "square", v || .08, 0); },
     /* De lange druk op stoppen: één toon die met de cirkel naar huis
        meeloopt, een octaaf omhoog terwijl je houdt (HOUD_F tot 2x) en weer
@@ -4487,7 +4508,17 @@ const Snd = (() => {
     /* Tijd om: een zoemer die valt. Hij viel tot 90 Hz en zat zo grotendeels
        onder wat een telefoon afspeelt, zachter dan één goed(); een octaaf
        hoger, tot 220 Hz, is hij daar 3 dB luider dan goed(). */
-    timeUp(){ tone(840, .55, "sawtooth", .2, 0, 220); tone(420, .6, "square", .12, .05, 140); },
+    timeUp(){ stopLaatste(); tone(840, .55, "sawtooth", .2, 0, 220); tone(420, .6, "square", .12, .05, 140); },
+    /* Er ligt nog één kaart: twee keer dezelfde noot en dan omhoog, "nog
+       één!". Ze begint als goed() of het startsein is uitgeklonken. */
+    laatste() {
+      stopLaatste();
+      const c = on && ac(); if (!c || !wekbaar(c)) return;
+      const g = c.createGain();
+      g.connect(out() || c.destination);
+      laatst = { g, noten: [[587, .07, .19], [587, .07, .3], [880, .2, .41]]
+        .map(([f, d, at]) => tone(f, d, "triangle", .2, at, 0, g)) };
+    },
     /* De stapel leeggespeeld: tot nu toe het enige einde van een beurt
        zonder eigen geluid, terwijl het de beste uitkomst is -- het loont om
        de stapel leeg te spelen. Drie stijgende noten, de grote broer van
@@ -4818,7 +4849,7 @@ function show(name) {
 
   if (name === "setup") paintSetup();
   if (name === "kaarten") { paintCardCounts(); paintEigen(); }
-  if (name === "title") { veldTi.aan(); welkom(); }
+  if (name === "title") { veldTi.aan(); na(VEL_WACHT, welkom); }
 
   /* De focus verhuist mee bij elke schermwissel, voor wie met toetsenbord of
      schakelaar speelt. Niet bij het allereerste beeld: dan zou de app openen
@@ -5120,7 +5151,7 @@ function openKaarten(l) {
 }
 $("#rijGewoon").addEventListener("click", () => openKaarten("gewoon"));
 $("#rijEigen").addEventListener("click", () => {
-  if (!eigen.kaarten.length) { openMaker(null); return; }
+  if (!eigen.kaarten.length) { eersteEigen(() => openMaker(null)); return; }
   openKaarten("eigen");
 });
 $("#btnKaartenTerug").addEventListener("click", () => show("setup"));
@@ -6624,12 +6655,12 @@ function openSetup() {
 /* ==============================================================
    6. SPELVERLOOP
    ============================================================== */
-function newGame() {
+function newGame(opent = null) {
   /* Hier, en nergens anders, worden de kaarten van dit potje getrokken:
      een greep die eerder klaarligt, kan verouderen. Wie begint wordt hier
      geloot; de worp op het overdrachtscherm (tossTeams) toont alleen de
-     uitkomst. */
-  G = Spel.nieuw(drawDeck(settings.tier, settings.size), settings.secs);
+     uitkomst. Bij Nog een keer begint wie verloor (`opent`), zonder worp. */
+  G = Spel.nieuw(drawDeck(settings.tier, settings.size), settings.secs, Math.random, opent);
   /* De kaarten in deze greep zijn nu gespeeld: de volgende keer gaan de
      andere voor (Spel.eigenGreep, en voor de gewone tijdisom.gezien). */
   const nu = Date.now();
@@ -6641,11 +6672,19 @@ function newGame() {
   bewaarGezien(G.deck, nu);
   // Alleen de allereerste overdracht van een potje toont de worp; bij een
   // rondewissel is allang bekend wie er speelt.
-  tossPending = true;
+  tossPending = opent === null;
   // Nog niets om terug te blikken op, dus geen "+N" -- de stand staat er wel,
   // op 0 - 0, zodat elke overdracht dezelfde drie vakken heeft.
-  handoff("round");
+  /* Valt er niets te loten, dan is het antwoord al bekend en staat de
+     ploegkleur er meteen: ze groeit met het scherm uit de knop. Wie begint
+     zegt dat zelf, zodra die cirkel rond is. */
+  handoff("round", 0, 0, !tossPending);
+  if (opent !== null) na(OPENT_WACHT, () => {
+    Snd.ploeg(opent);
+    mascotte($("#hoSide" + "AB"[opent] + " .head svg"), "wip");
+  });
 }
+const OPENT_WACHT = 420;
 
 function total(t) { return Spel.total(G, t); }
 
@@ -6775,6 +6814,9 @@ const RUST_MS = 600, STIL_MS = 500;
 let laatsteVinger = -1e9;
 addEventListener("pointerdown", () => { laatsteVinger = performance.now(); },
   { capture: true, passive: true });
+/* Wie op een laptop doortikt op de spatiebalk ook. */
+addEventListener("keydown", () => { laatsteVinger = performance.now(); },
+  { capture: true, passive: true });
 function rustKnop(knoppen, rust) {
   const los = () => knoppen.forEach(k => k.classList.remove("neer"));
   knoppen.forEach(k => k.classList.add("neer"));
@@ -6844,7 +6886,8 @@ function handoff(mode, freshA, freshB, zelfdeGrond) {
      een beeld gestaan heeft. Bij beperkte beweging niet: dan zou het één
      beeld flikkering zijn. */
   /* Na een afgebroken aftelling niet: de grond was al die ploegkleur, en
-     vanaf papier stromen zou haar even uit- en weer aanzetten. */
+     vanaf papier stromen zou haar even uit- en weer aanzetten. Bij Nog een
+     keer ook niet: daar groeit het hele scherm al als cirkel uit de knop. */
   const vloed = current !== "handoff" && !tossPending && !zelfdeGrond &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches;
   zetHoGrond(tossPending || vloed ? "var(--paper)" : t.color);
@@ -7331,6 +7374,7 @@ function terugNaarOpdracht(p) {
 function beginTurn() {
   nextCard(null);
   syncControls();
+  if (G.pile.length === 0) Snd.laatste();
   const totalMs = G.secs * 1000;
   const ms = Spel.beurtMs(G);
   deadline = performance.now() + ms;
@@ -7422,8 +7466,9 @@ let lastAct = { goed: 0, pas: 0 };
    browser maakte er een veeg van) en kwam helemaal niet als er ergens
    anders een vinger op het glas lag, zoals de duim die de telefoon
    vasthoudt. Elke vinger telt apart; touch-action: none op de knoppen.
-   Een te vroege goed neem je terug op het +N. Het toetsenbord komt via
-   click binnen (detail 0).
+   Een te vroege goed neem je terug op het +N. Het toetsenbord (ook
+   spelToets()) komt via click binnen (detail 0) en laat de knop net zo
+   zakken.
 
    Elke druk laat de knop zichtbaar inzakken (.tik), ook een vluchtige
    tik die :active anders overslaat: minstens TIK_NEER ms, daarna houdt
@@ -7431,14 +7476,16 @@ let lastAct = { goed: 0, pas: 0 };
 const TIK_NEER = 70;
 function tikKnop(el, doe) {
   let neer = 0;
-  el.addEventListener("pointerdown", e => {
-    if (e.button > 0) return;
+  const zak = () => {
     el.classList.add("tik");
     clearTimeout(neer);
     neer = setTimeout(() => el.classList.remove("tik"), TIK_NEER);
-    doe();
+  };
+  el.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    zak(); doe();
   });
-  el.addEventListener("click", e => { if (e.detail === 0) doe(); });
+  el.addEventListener("click", e => { if (e.detail === 0) { zak(); doe(); } });
 }
 /* ==============================================================
    TIKVANGNET — een tik die rolt, of met een duim op het glas
@@ -7703,6 +7750,7 @@ tikKnop($("#btnGoed"), () => {
   }
   paintCard("goed");
   syncControls();
+  if (G.pile.length === 0) Snd.laatste();
 });
 
 tikKnop($("#btnPas"), () => {
@@ -9232,7 +9280,11 @@ function vuurwerk() {
     veldWn.rimpel(k.left + k.width / 2 - s.left, k.top + k.height / 2 - s.top, 1.2, Math.max(k.width, k.height) / 2));
 }
 
+/* Wie bij Nog een keer begint; G is dan al opgeruimd. */
+let verloor = null;
 function winner() {
+  verloor = Spel.verliezer(G);
+  try { localStorage.setItem("tijdisom.gespeeld", "1"); } catch (e) {}
   const win = Spel.winnaar(G);
   const box = $("#wnPiles");
   box.textContent = "";
@@ -9407,12 +9459,12 @@ $("#btnAgain").addEventListener("click", e => {
   const k = $("#btnAgain").getBoundingClientRect();
   const stand = $("#wnPiles"), m = stand.getBoundingClientRect();
   clearConfetti(); Snd.unlock();
-  /* De grond van de worp (papier met inkten punten) groeit als cirkel uit
-     de knop over de eindstand, zoals de titel uit het huisje. */
+  /* De grond van wie begint (bij gelijkspel die van de worp) groeit als
+     cirkel uit de knop over de eindstand, zoals de titel uit het huisje. */
   const verder = () => {
     vertrekt = false;
     const van = $("#s-winner");
-    newGame();
+    newGame(verloor);
     const cirkel = groeiUit($("#s-handoff"), van, k);
     rimpelDoor(k, m.width ? m : null);
     /* De eindstand blijft onder de cirkel staan tot die rond is; vouw de
@@ -9782,7 +9834,34 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#installVel").hidden) { e.preventDefault(); sluitVel(); return; }
   if (e.key === "Escape" && makerOpen()) { e.preventDefault(); sluitMaker(); return; }
   if (e.key === "Escape" && !$("#kijk").hidden) { e.preventDefault(); sluitKijk(); return; }
-  if (e.key === "Escape" && !$("#pauze").hidden) { e.preventDefault(); closePause(); }
+  if (e.key === "Escape" && !$("#pauze").hidden) { e.preventDefault(); closePause(); return; }
+  spelToets(e);
+});
+
+/* Op een laptop, tijdens een beurt: spatie of pijl naar rechts is goed, pijl
+   naar links is pas, Esc is de pauze (en breekt op het aftellen af). De
+   toets drukt op de knop zelf, dus je ziet hem zakken en alle regels van de
+   knop gelden. Een toets die je vasthoudt telt één keer. Wie met Tab op een
+   knop ging staan, drukt met de spatie op díe knop. */
+let metTab = false;
+addEventListener("keydown", e => { if (e.key === "Tab") metTab = true; }, { capture: true });
+addEventListener("pointerdown", () => { metTab = false; }, { capture: true, passive: true });
+let spatieAf = false;
+function spelToets(e) {
+  if (current !== "play" || paused() || e.ctrlKey || e.altKey || e.metaKey) return;
+  const knop = { " ": "#btnGoed", ArrowRight: "#btnGoed", ArrowLeft: "#btnPas", Escape: "#btnPauze" }[e.key];
+  if (!knop) return;
+  if (e.key === " " && metTab && document.activeElement.closest("button")) return;
+  e.preventDefault();
+  spatieAf = e.key === " ";
+  if (e.repeat) return;
+  if (countRaf === null) $(knop).click();
+  else if (e.key === "Escape") $("#cdBack").click();
+}
+/* Een knop met de focus krijgt in Firefox zijn klik bij het loslaten van de
+   spatie, ook als de druk hierboven al telde. */
+document.addEventListener("keyup", e => {
+  if (e.key === " " && spatieAf) { spatieAf = false; e.preventDefault(); }
 });
 
 /* Stoppen gooit het lopende potje weg en gaat naar de titel, die groeit uit
@@ -10050,8 +10129,9 @@ async function vraagVerversing(reg) {
 }
 
 /* Installeren: één rij in Instellingen en één vel (#installVel) dat zegt wat
-   je op dít toestel doet. De rij opent het vel; bij de eerste start in een
-   browser komt het één keer vanzelf op over de titel (welkom()). In
+   je op dít toestel doet. De rij opent het vel; in een browser komt het één
+   keer vanzelf op, na het eerste potje (welkom()) of vóór de eerste eigen
+   kaart (eersteEigen()). In
    app-modus valt er niets te installeren: display-mode dekt Android en
    desktop, navigator.standalone iOS.
 
@@ -10109,7 +10189,7 @@ function toonInstall(stand) {
   $("#btnInstall").hidden = !vel;
   $("#btnDelen").hidden = stand !== "delen";
   $("#installNaam").textContent = stand === "mac" ? "In je Dock" : "Op je beginscherm";
-  if (!vel) sluitVel();
+  if (!vel) { velNa = null; sluitVel(); }
   else if (!$("#installVel").hidden) paintVel();
   welkom();
 }
@@ -10145,9 +10225,10 @@ function paintVel() {
   $("#ivLater").textContent = later;
 }
 
-/* Openen vanaf de rij zet de focus op de knop van het vel; de eerste start
-   niet, want dan opent de app met een focusring die niemand vroeg. */
-let velReturn = null;
+/* Openen vanaf een rij zet de focus op de knop van het vel; vanzelf over de
+   titel niet, want dan staat er een focusring die niemand vroeg. `velNa` is
+   wat er na "nu niet" verdergaat (zie eersteEigen()). */
+let velReturn = null, velNa = null;
 function openVel(focus) {
   paintVel();
   velReturn = focus ? document.activeElement : null;
@@ -10161,22 +10242,41 @@ function sluitVel() {
   screensInert(false);
   if (velReturn && velReturn.isConnected) velReturn.focus({ preventScroll: true });
   velReturn = null;
+  const verder = velNa;
+  velNa = null;
+  if (verder) verder();
 }
 
-/* Eén keer, bij de eerste start in een browser, als er een weg is: dan is
-   het bijna altijd de volwassene die net de link kreeg. Alleen op de titel,
-   nooit over een bewaard potje (dat opent op de overdracht). De vlag gaat
-   bij het tonen aan, niet bij het wegtikken: ook wie meteen op spelen tikt,
-   ziet het niet terug. Kan er niets bewaard worden, dan niet tonen: anders
-   komt het elke keer. */
+/* Eén keer vanzelf, als er een weg is: na het eerste uitgespeelde potje
+   (`tijdisom.gespeeld`, gezet in winner()), want wie nog niet speelde weet
+   niet of hij het wil bewaren. Alleen op de titel, VEL_WACHT na aankomst:
+   dan is de cirkel uit het huisje rond en zijn Vos en Uil uitgesproken. */
+const VEL_WACHT = 1300;
 function welkom() {
-  if (!started || current !== "title" || !VEL_STANDEN.includes(installStand)) return;
-  if (!$("#installVel").hidden) return;
+  if (!started || current !== "title" || !$("#installVel").hidden) return;
+  try { if (!localStorage.getItem("tijdisom.gespeeld")) return; } catch (e) { return; }
+  if (eenmaalVel()) openVel(false);
+}
+/* Of het vel nog vanzelf mag komen; zo ja, dan is dat hiermee gebeurd. De
+   vlag gaat aan bij het tonen, niet bij het wegtikken: ook wie meteen op
+   spelen tikt, ziet het niet terug. Kan er niets bewaard worden, dan niet
+   tonen: anders komt het elke keer. */
+function eenmaalVel() {
+  if (!VEL_STANDEN.includes(installStand)) return false;
   try {
-    if (localStorage.getItem("tijdisom.welkom")) return;
+    if (localStorage.getItem("tijdisom.welkom")) return false;
     localStorage.setItem("tijdisom.welkom", "1");
-  } catch (e) { return; }
-  openVel(false);
+  } catch (e) { return false; }
+  return true;
+}
+/* Vóór de eerste eigen kaart: op een iPhone deelt de app op het beginscherm
+   haar opslag niet met Safari, dus een kaart die je hier maakt, komt daar
+   niet aan. Na "nu niet" gaat de maker alsnog open; na "Zet erop" niet, want
+   dan staat de dialoog van het toestel er. */
+function eersteEigen(maak) {
+  if (!eenmaalVel()) { maak(); return; }
+  openVel(true);
+  velNa = maak;
 }
 
 $("#btnInstall").addEventListener("click", () => openVel(true));
@@ -10185,7 +10285,7 @@ $("#ivLater").addEventListener("click", sluitVel);
 $("#installVel").addEventListener("click", e => { if (e.target === $("#installVel")) sluitVel(); });
 $("#ivGo").addEventListener("click", () => {
   if (installStand === "inapp") kopieerLink();
-  else if (installStand === "knop") { sluitVel(); installeer(); }
+  else if (installStand === "knop") { velNa = null; sluitVel(); installeer(); }
 });
 
 // Zonder ?debug en zonder anker: wat je doorgeeft is de app, niet het
@@ -10306,7 +10406,6 @@ Promise.race([eigenKlaar, new Promise(ok => setTimeout(ok, 1000))]).then(() => {
   else if (hervat) { G = hervat.G; handoff(hervat.mode); }
   else show("title");
   started = true;
-  welkom();
 });
 
 // Alleen voor de tests: inkijk in de lopende stand (?debug in de URL).

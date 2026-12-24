@@ -105,6 +105,8 @@ const WOORDENBOEK = [
   { ev: 'gelukt',      zegt: 'gekopieerd',                     snd: [],       tril: ['gelukt'], waar: ['kopieerLink'] },
   { ev: 'dier',        zegt: 'dit is Vos / Uil',               snd: ['ploeg', 'roep'], tril: ['dier'], waar: ['reeks'] },
   { ev: 'worp',        zegt: 'wie begint',                     snd: ['roep', 'ploeg'], tril: [], waar: ['tossTeams'] },
+  { ev: 'revanche',    zegt: 'wie verloor begint',             snd: ['ploeg'], tril: [], waar: ['newGame'] },
+  { ev: 'laatste',     zegt: 'er ligt nog één kaart',          snd: ['laatste'], tril: [], waar: ['tikKnop #btnGoed', 'beginTurn'] },
   { ev: 'beurtwissel', zegt: 'jouw buit, dan wie er nu is',    snd: ['tel', 'ploeg'], tril: [], waar: ['telBuit', 'turnEnd'] },
   { ev: 'rondewissel', zegt: 'een nieuwe ronde, dan wie',      snd: ['ronde', 'ploeg'], tril: [], waar: ['endRound'] },
   { ev: 'tijd om',     zegt: 'de beurt is voorbij',            snd: ['timeUp'], tril: ['om'], waar: ['timeUp'] },
@@ -169,7 +171,7 @@ const CUES = {
   'count + tick': 'S.tick(2200,.05);S.count(0)', 'go': 'S.go()', 'verder': 'S.verder()', 'dicht': 'S.dicht()',
   'klik': 'S.klik(.12)', 'ploeg Vos': 'S.ploeg(0)', 'ploeg Uil': 'S.ploeg(1)', 'roep Vos': 'S.roep(0)',
   'roep Uil': 'S.roep(1)', 'tel(0)': 'S.tel(0)', 'tel(12)': 'S.tel(12)', 'kroon': 'S.kroon()', 'plop': 'S.plop()',
-  'ronde': 'S.ronde(1)', 'timeUp': 'S.timeUp()', 'leeg': 'S.leeg()', 'fanfare': 'S.fanfare(0)',
+  'ronde': 'S.ronde(1)', 'timeUp': 'S.timeUp()', 'laatste': 'S.laatste()', 'leeg': 'S.leeg()', 'fanfare': 'S.fanfare(0)',
   'houdAan(0)': 'S.houdAan(0)', 'houdAan(1)': 'S.houdAan(1)',
   'klok 10 s': 'S.tick(1600,.06)', 'klok 5 s': 'S.tick(1900,.10)'
 };
@@ -292,7 +294,10 @@ const HAAK = () => {
   OscillatorNode.prototype.start = function (t) { this.__c = cue; this.__a = t || this.context.currentTime; return st.apply(this, arguments); };
   OscillatorNode.prototype.stop = function (t) {
     // tone() stopt 20 ms na het einde van de noot; de lange druk stopt nu.
-    if (this.__c) L.push({ cue: this.__c, a: this.__a, b: t ? t - .02 : this.context.currentTime });
+    // Een noot die eerder wordt afgebroken (laatste()) stopt een tweede keer.
+    const b = t ? t - .02 : this.context.currentTime;
+    if (this.__r) this.__r.b = Math.min(this.__r.b, b);
+    else if (this.__c) L.push(this.__r = { cue: this.__c, a: this.__a, b });
     return sp.apply(this, arguments);
   };
   const w = setInterval(() => {
