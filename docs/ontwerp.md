@@ -3474,6 +3474,21 @@ de lijst meer dan anderhalf scherm lang is. Wat het kost: je kunt niet in
 alleen tijdens het scrollen inschuift (ze lag dan over de rechterkolom
 tegels heen, en het bleef een balk).
 
+**De schuifbalk.** Op een laptop tekent de browser een schuifbalk naast wat
+rolt. Dat was de kolom van 560 px, dus stond er een grijze balk met pijltjes
+midden op het papier, tegen de knoppen aan, en deed het wiel niets met de
+muis naast de kolom. Met een muis is het rolvlak daarom zo breed als het
+scherm (de kolom staat in het midden door haar marge, met aan beide kanten
+evenveel ruimte voor de balk, zodat niets verspringt tussen een lang en een
+kort scherm), en is de balk één platte lijn inkt van 8 px aan de rand van het
+venster: `--ink-2`, en `--ink` onder de muis. De baan begint onder de schaduw
+van de uitgang en eindigt op `--corner`. Op Gewone is die lijn ook de greep:
+sleep haar en de letter staat ernaast; de losse greep is er alleen voor de
+vinger, anders staan er twee balken naast elkaar. Ook gewogen: een papieren
+tegel met een inktrand, zoals de greep. Op Instellingen past bijna alles in
+beeld, en dan is die tegel zo lang als het scherm: een lege buis die harder
+spreekt dan de knoppen.
+
 Ook gewogen: de lijst in stukken per moeilijkheid zonder letters (het raster
 is per stand alfabetisch, en dan kun je niet naar een letter), en een
 zoekveld (een toetsenbord voor één kaart, op een scherm dat verder alleen
