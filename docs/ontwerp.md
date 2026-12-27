@@ -1780,15 +1780,14 @@ Ze zijn kinderen van `.wordmark`, zodat ze meedraaien en meelanden, en staan
 net boven de rand: hun inktlijn op de inkt van de plaat zou verdwijnen. Ze
 zijn zo groot als een letter van de titel (`--gluur`), een beetje naar
 binnen en elk een kant op gekanteld. Bij binnenkomst komen ze één na één van
-achter de rand omhoog kijken (`gluurOp`); het stuk dat nog "achter" het merk
-zit is weggeknipt, zodat ze uit de plaat lijken te komen in plaats van
-eroverheen te schuiven.
+achter de rand omhoog kijken (`gluurOp`); de plaat ligt over hen heen,
+zodat ze er echt achter vandaan komen.
 
 **Ze mochten niet schokken.** Op een telefoon trilden ze een beetje, om drie
-redenen. De knip schoof mee met de tekening: `clip-path` en `transform` in
-één keyframe, maar alleen de transform loopt op de grafische kaart, dus de
-rand liep een paar beelden achter. Nu staat de knip stil op het vak, en
-schuift de tekening eronderdoor (`translate`). Ten tweede overschreef de
+redenen. Ze werden aan de rand geknipt, en die knip schoof mee met de
+tekening: `clip-path` en `transform` in één keyframe, maar alleen de
+transform loopt op de grafische kaart, dus de rand liep een paar beelden
+achter. Nu is er geen knip meer (zie hieronder). Ten tweede overschreef de
 sprong bij aantikken (Web Animations op `transform`) de adem (een CSS-animatie
 op dezelfde `transform`): bij het eind sprong de schaal van 1 terug naar
 waar de adem net was, tot 6% in één beeld. Nu heeft elke beweging haar eigen
@@ -1804,31 +1803,34 @@ eindstand `.head`), niet op de svg. Chrome laat een svg met een eigen
 de hoofddraad zolang de titel openstond elk beeld opnieuw, en zonder
 grafische kaart voor het canvas kopieerde hij daarbij elk beeld het hele
 stippenvlak: op 2560x1440 8 ms per beeld, terwijl er niets gebeurde. Het
-vak ademt om de lijn van de knip, zodat die stil blijft liggen; omdat de
-svg om hetzelfde punt draait, ziet het er hetzelfde uit. Nu tekent de
-hoofddraad in rust op de titel en de overdracht niets.
+vak ademt om de rand van de plaat; omdat de svg om hetzelfde punt draait,
+ziet het er hetzelfde uit. Nu tekent de hoofddraad in rust op de titel en de
+overdracht niets.
 
 Aantikken is een hoge wip met het blije gezicht, geen juich: de salto werd
 door de rand doorsneden, en wie achter een rand gluurt draait daar niet rond.
-De knip is boven en opzij ruim, zodat een sprong nergens afknipt.
 
 Ze zakken een kwart achter de rand (`--zak`) en blijven daar. Eerst stonden
 ze er in rust bovenop, met hun onderkant net boven de plaat: dan gluurde er
 niemand, en balanceerde de vos op de punt van zijn snuit, wat kleiner en
 wankeler oogde dan de uil die op zijn ronde onderkant stond. Nu is de rand
-van de plaat hun onderkant. De knip moet recht lopen, evenwijdig aan de
-plaat; daarom kantelt alleen de tekening (`rotate` op de svg) en niet het
-vak dat geknipt wordt, anders liep de knip schuin tegen de rand.
+van de plaat hun onderkant.
 
-De knip ligt `--diep` (3 px) ín de plaat, onder een strook inkt bovenaan de
-plaat (`.wordmark::before`, 4 px). Lag de knip precies op de bovenrand, dan
-zette de browser twee gladde randen op dezelfde lijn: de plaat dekte de
-randpixel half, het dier de andere helft niet, en daartussen scheen papier
-door. Op 393x852 bij 2,75 stond onder de uil over bijna de hele breedte
-een lichte haarlijn, en tijdens de adem flikkerde ze. Nu ligt het dier
-onder de randpixel van de strook, en die strook is even schuin als de
-plaat, want ze hoort erbij. Dezelfde oplossing als de strook op de
-overdracht (`#hoTally .side::after`).
+**Ze zitten achter het stuk, ze worden niet geknipt.** Dat geldt voor het
+merk, de opdrachtkaart en de eindkaart. Het vlak van zo'n stuk ligt op
+`::before` met `z-index: -1`, de dieren op `-2`, de inhoud erboven, in een
+eigen stapelcontext (`isolation: isolate`). Eerst werden de dieren met
+`clip-path` op de rand afgesneden, met een strook inkt over de snede: 3 px
+diep onder een strook van 4 px op het merk. De browser rondt een knip en een
+vlak elk apart af op schermpixels, zeker op een gedraaide plaat met een dier
+dat beweegt, en die ene pixel speling was dan op: op 1910x926 stond onder de
+uil, ín de plaat, een blauw lijntje over zijn hele breedte, en onder de vos
+een paar lichte puntjes. Lag de knip precies op de rand, dan scheen er juist
+papier door. Met één rand kan geen van beide: wat onder de rand steekt, is
+altijd bedekt, hoe er ook afgerond wordt. Voorwaarde is dat niets tussen het
+stuk en het dier een eigen stapelcontext opent (`transform`, `scale`,
+`z-index`), anders komt het dier vóór het stuk te liggen; daarom draait bij
+het omdraaien alleen de kaart, niet ook nog de stand erin.
 
 Het merk krijgt een marge bovenaan zo hoog als de mascottes, zodat de groep
 als geheel in het midden staat en op 320x568 niet tegen het tandwiel komt.
@@ -2362,9 +2364,8 @@ is er geen ploeg: papier met inkten punten, zoals de titel.
 **Vos en Uil op de rand.** Op het merk en de overdracht zitten ze op de
 bovenrand van de kaart; op de eindstand stonden ze als enige ín de kaart,
 los boven hun getal, met ruimte bovenin voor de kroon. Nu zitten ze ook hier
-op de rand, met dezelfde knip als op de overdracht (een kwart in de inktrand,
-onder een eigen strook inkt). Wie won gluurt tijdens het optellen en komt
-overeind als de kroon valt, juichend en lachend; de ander gluurt tot de
+op de rand, een kwart achter de kaart, zoals op de overdracht. Wie won
+gluurt tijdens het optellen en komt overeind als de kroon valt, juichend en lachend; de ander gluurt tot de
 ogen, zoals wie op de overdracht niet aan zet is. Bij gelijkspel staan ze
 allebei rechtop, even groot. In de kaart staan alleen nog de totalen en de
 rondes, dus ze is lager en de knop staat waar hij op de overdracht staat.

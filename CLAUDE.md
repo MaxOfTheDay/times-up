@@ -510,8 +510,10 @@ voor de volwassene blijft de systeemletter. Opnieuw maken met
 
 **Het titelscherm heeft twee dingen**: het merk en de knop. Vos en Uil zitten
 op de bovenrand van het merk (`.gluur` in `.wordmark`), niet ernaast, en
-komen bij binnenkomst van achter de rand omhoog. De knip staat stil; elke
-beweging heeft haar eigen eigenschap (`rotate`, `translate`,
+komen bij binnenkomst van achter de rand omhoog. Hier, op de opdrachtkaart
+en op de eindkaart zitten ze er echt achter (het vlak op `::before`, -1, de
+dieren op -2), nooit geknipt met `clip-path`: dat gaf lijntjes op de rand.
+Elke beweging heeft haar eigen eigenschap (`rotate`, `translate`,
 `transform` voor `mascotte()`), om het punt op de rand; de adem (`scale`)
 zit op het vak om de svg (`.gluur`, `.head`), want een svg met een eigen
 `rotate` beweegt in Chrome niet op de grafische kaart. Zet er niets bij.
