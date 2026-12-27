@@ -76,7 +76,7 @@ gespeelde eerst.
 
 De moeilijkheid van de kaarten (makkelijk, medium, moeilijk) werkt als een
 bovengrens, niet als een band: elke stand speelt met zijn eigen kaarten én
-alle kaarten van de standen eronder (90, 183 of 275). Aan een tafel met
+alle kaarten van de standen eronder (108, 210 of 275). Aan een tafel met
 een zesjarige en een negenjarige houdt de jongste zo kaarten die hij kan
 winnen, terwijl de oudste er af en toe een krijgt om over na te denken. Dat
 kan omdat de helft van de moeilijkheid uit de ronde komt en niet uit de

@@ -2188,7 +2188,7 @@ de bron was het. Verscherpen helpt een rand, maar maakt geen snorhaar die er
 niet in zit.
 
 Daarom zit Noto Color Emoji als vectorletter (COLRv1) in de app, alleen de
-275 emoji uit `DECKS`: 243 kB, "Kaartbeeld", gemaakt door `tools/emoji.py`.
+275 emoji uit `DECKS`: 247 kB, "Kaartbeeld", gemaakt door `tools/emoji.py`.
 Het zijn de vlakke tekeningen van Noto, dichter bij de vlakke inkten van het
 bord dan de glanzende die nieuwe telefoons zelf hebben, en op elk toestel
 dezelfde. Een teken tekenen kost evenveel als eerst (mediaan 119 tegen
@@ -3419,7 +3419,7 @@ avond even kort, en de lijsten mogen daar lang zijn. Het kost één tik meer
 naar de kaarten, en een tweede scherm met zijn eigen terug.
 
 **Moeilijkheid bij de gewone kaarten.** Ze verandert alleen wat Gewone is
-(90, 183, 275), en staat dus bovenaan die kaarten, op `#s-kaarten`, met het
+(108, 210, 275), en staat dus bovenaan die kaarten, op `#s-kaarten`, met het
 raster eronder dat meegroeit. Op Instellingen zegt de rij van Gewone welke
 stand het is ("Moeilijk"). Een potje is dan wat er overblijft: hoeveel
 kaarten en hoe lang een beurt. Ook gewogen: de keuzeknoppen als eigen veld
@@ -3646,8 +3646,8 @@ was er in vijf maten (.01 tot .1em); nu twee: 0 voor zin-tekst en
 
 `DECKS` bovenaan `index.html`, één regel per kaart. Drie tiers, en ze spelen
 niet los van elkaar: `poolFor()` geeft een tier **alle kaarten tot en met zijn
-eigen moeilijkheid**. Klein speelt met 90 kaarten, midden met 183, groot met
-alle 275.
+eigen moeilijkheid**. Klein speelt met 108 kaarten, midden met 210, groot
+met alle 275.
 
 Een tier is dus een plafond en geen band -- precies wat deze notitie altijd al
 beweerde ("de tier zegt tot en met zo moeilijk in plaats van alleen deze
@@ -3677,10 +3677,25 @@ code: een grotere moeilijke band trekt het gemiddelde vanzelf omhoog. Trek
 greep die dat niet is, en dat is precies het verschil tussen wat je ziet en
 wat je krijgt dat de kaartenbak onmogelijk gemaakt heeft.
 
-Drie regels bij het toevoegen:
+Zes regels bij het toevoegen:
 
 - **één betekenis los van context** (geen ⭐, niets cultureel gebonden). Geen
   test ziet dit; dit is mensenwerk;
+- **het woord is wat je ziet.** In ronde 2 en 3 heeft een kind dat niet leest
+  alleen het beeld. Ziet het een vergrootglas en telt "zoeken", dan raadt de
+  ploeg goed en is het fout. Dus de zaak en niet de gedachte erachter: 🔍 is
+  "vergrootglas", 😇 "engel", 🎤 "microfoon", en een begrip zonder eigen
+  beeld (diploma, verboden, verlegen) is geen kaart;
+- **wat op elkaar lijkt, komt niet samen in een potje.** Bij "dinosaurus" en
+  "draak" past in ronde 2 hetzelfde woord en in ronde 3 hetzelfde gebaar, en
+  de ploeg gokt er dan een. Allebei houden mag: ze staan in een groep in
+  `APART`, en `Spel.drawDeck` neemt van elke groep hoogstens één kaart. De
+  langst niet gespeelde gaat voor, dus ze wisselen elkaar af. Een eigen kaart
+  met een woord uit de groep telt mee. Is de bak te klein (veel weggelegd),
+  dan vullen de overgeslagen kaarten het potje aan: de maat die je koos geldt;
+- **een ander woord is een regel in `HERNOEMD`.** De telefoon onthoudt
+  weggelegde kaarten en wat er laatst kwam op het woord. Zonder die regel ligt
+  een weggelegde kaart na de update weer in de bak;
 - **geen dubbele emoji of woorden over de tiers heen**, niet alleen binnen
   één tier. Een kaart die in twee tiers staat komt twee keer in hetzelfde
   potje. Zo bleven `hamer` (klein + midden) en `slapen` (midden + groot) lang
@@ -3703,7 +3718,7 @@ op het oudste toestel dat in huis meespeelt.
 ## De bak en de greep
 
 Twee dingen, en ze zijn één keer voor elkaar aangezien. De **bak** is alles
-waar ooit uit getrokken kan worden: 90, 183 of 275 kaarten, afhankelijk van
+waar ooit uit getrokken kan worden: 108, 210 of 275 kaarten, afhankelijk van
 de stand. De **greep** is wat één potje daaruit meekrijgt: 16, 24, 32 of 48.
 
 De 48 is er voor een grote groep. Gesimuleerd met 5 tellen per kaart en
@@ -3846,7 +3861,7 @@ Vier keuzes in de lijst die er anders uitzien dan ze bedoeld zijn:
 
 De ondergrens (`MIN_BAK`, 48: zoveel als het langste potje) wordt gecontroleerd over **alle drie de
 standen**, ook de stand waar je niet in staat. Anders leeg je vanuit Medium
-(183 kaarten, ruim zat) de bak van Makkelijk (90) zonder dat er ooit iets
+(210 kaarten, ruim zat) de bak van Makkelijk (108) zonder dat er ooit iets
 tegenhoudt, en sta je twee avonden later voor een stand die elk potje
 dezelfde kaarten trekt. De weigering is de gewone `nudge()`, met een regel
 erbij die zegt waarom -- een schud alleen laat de app stuk lijken in plaats
@@ -3870,7 +3885,7 @@ kaarten weg en stond op een andere plek dan hun aantal. Nu is er één veld,
 elk met haar bovenste kaart en haar getal in Fredoka. Zo is elke rij in
 Spel een rij gelijke stukken (keuzeknoppen, stapels, keuzeknoppen,
 keuzeknoppen), en wie Moeilijkheid omzet ziet de stapel eronder meegaan
-(90, 183, 275, met de eerste kaart van die stand bovenop).
+(108, 210, 275, met de eerste kaart van die stand bovenop).
 
 - Een tik op een stapel laat hem inzakken (`aria-expanded`, op
   `--paper-2`, zonder schaduw) en legt zijn kaarten in de lade eronder; een
@@ -3901,7 +3916,7 @@ code: een foto of tekening en het woord, in Instellingen.
   "0 ›" naast, en dat las als een lege lijst in plaats van een uitnodiging;
   het getal komt pas met de eerste kaart. Meer wenk is overwogen en niet
   gedaan: voorbeelden op de regel ("Oma, de hond, de knuffel") zei niets wat
-  de maker niet meteen laat zien, een lege kaart achteraan Gewone ziet na 90
+  de maker niet meteen laat zien, een lege kaart achteraan Gewone ziet na 108
   tegels niemand, en een stip op het tandwiel zet iets op de titel, die
   alleen het merk en de knop heeft.
 - **Een vast aantal, de langst niet getrokken eerst.** Je kiest 0, 2, 4

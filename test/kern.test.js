@@ -477,6 +477,40 @@ test('gewone kaarten: zonder geheugen trekt drawDeck als voorheen', () => {
                    Spel.drawDeck(DECKS, 'midden', 24, [], rng(12), [], 4, {}));
 });
 
+test('apart: van elke groep komt hoogstens één kaart in het potje', () => {
+  const apart = [['klein0', 'klein1', 'midden0'], ['klein2', 'midden1']];
+  const uit = (greep, g) => greep.filter(c => g.includes(c[1])).length;
+  for (let s = 0; s < 60; s++) {
+    const greep = Spel.drawDeck(DECKS, 'midden', 48, [], rng(s), [], 4, undefined, apart);
+    assert.equal(greep.length, 48);
+    assert.equal(new Set(greep.map(c => c[1])).size, 48);
+    for (const g of apart) assert.ok(uit(greep, g) <= 1);
+  }
+  // Is de bak op, dan geldt de maat: de overgeslagen kaarten vullen aan.
+  const vol = Spel.drawDeck(DECKS, 'klein', 50, [], rng(1), [], 4, undefined, apart);
+  assert.equal(new Set(vol.map(c => c[1])).size, 50);
+});
+
+test('apart: de kaarten van een groep wisselen elkaar af', () => {
+  const apart = [['klein0', 'klein1']];
+  const gezien = {}, kwam = [];
+  for (let i = 1; i <= 8; i++) {
+    const greep = Spel.drawDeck(DECKS, 'klein', 24, [], rng(i), [], 4, gezien, apart);
+    greep.forEach(c => { gezien[c[1]] = i; if (apart[0].includes(c[1])) kwam.push(c[1]); });
+  }
+  assert.ok(kwam.length >= 3);
+  kwam.slice(1).forEach((w, i) => assert.notEqual(w, kwam[i]));
+});
+
+test('apart: een eigen kaart met een woord uit de groep telt mee', () => {
+  const eigen = [{ id: 'a', woord: 'Klein0', laatst: 0 }];
+  for (let s = 0; s < 40; s++) {
+    const greep = Spel.drawDeck(DECKS, 'klein', 32, [], rng(s), eigen, 2, undefined, [['klein0', 'klein1']]);
+    assert.equal(greep.length, 32);
+    assert.ok(!greep.some(c => c[1] === 'klein1'));
+  }
+});
+
 test('eigenId: alleen het voorvoegsel telt, geen emoji', () => {
   assert.equal(Spel.eigenId([Spel.EIGEN + 'abc', 'oma']), 'abc');
   assert.equal(Spel.eigenId(['🐶', 'hond']), null);

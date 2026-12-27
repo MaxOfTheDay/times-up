@@ -199,7 +199,8 @@ async function kapotteRelease(browser) {
    test/opslag/, zoals een vorige versie ze schreef. Na de update moet het
    potje terug op de overdracht staan, en oude instellingen (een schuif voor
    de tijd, een deel in plaats van een aantal eigen kaarten, vouwregels die
-   er niet meer zijn) worden de keuzes van nu. Een kapotte keuze ook: met een
+   er niet meer zijn) worden de keuzes van nu. Een kaart die een ander woord
+   kreeg, blijft weggelegd onder haar nieuwe. Een kapotte keuze ook: met een
    onbekende moeilijkheid bleef de app leeg. */
 async function update(browser) {
   const lees = f => fs.readFileSync(path.join(__dirname, 'opslag', f), 'utf8');
@@ -207,6 +208,7 @@ async function update(browser) {
   for (const [naam, verwacht, inhoud] of [
     ['2026-11-instellingen.json', { size: 16, secs: 30, eigenAantal: 4, lade: null, hidden: [] }],
     ['oud-instellingen.json', { size: 24, secs: 30, eigenAantal: 4, lade: 'gewoon', hidden: ['kat', 'hond'] }],
+    ['oude woorden', { hidden: ['kat', 'vergrootglas', 'duivel'] }, '{"tier":"klein","size":16,"secs":30,"hidden":["kat","zoeken","stout","vergrootglas"]}'],
     ['kapotte instellingen', { tier: 'klein', size: 32, secs: 30 }, '{"tier":"x","size":35,"secs":"veel"}'],
     ['lege instellingen', { tier: 'klein', size: 24, secs: 30 }, '{"tier":null,"size":null,"secs":null}']
   ]) {
@@ -217,6 +219,7 @@ async function update(browser) {
         sessionStorage.setItem('gezet', '1');
         localStorage.setItem('tijdisom.welkom', '1');
         localStorage.setItem('tijdisom.settings', inst);
+        localStorage.setItem('tijdisom.gezien', '{"muziek":7,"kat":3}');
         localStorage.setItem('tijdisom.game', JSON.stringify(Object.assign({}, potje, { t: Date.now() - 60000 })));
       } catch (e) {}
     }, [inhoud || lees(naam), potje]);
@@ -231,6 +234,9 @@ async function update(browser) {
     const inst = await page.evaluate(() => window.__tijd.settings);
     for (const [k, v] of Object.entries(verwacht))
       ok(JSON.stringify(inst && inst[k]) === JSON.stringify(v), `update (${naam}): ${k} is ${JSON.stringify(inst && inst[k])}, verwacht ${JSON.stringify(v)}`);
+    const gezien = await page.evaluate(() => window.__tijd.laadGezien());
+    ok(gezien.muzieknoot === 7 && gezien.kat === 3 && !('muziek' in gezien),
+       `update (${naam}): wat er laatst kwam, gaat niet mee naar het nieuwe woord: ${JSON.stringify(gezien)}`);
     for (const k of ['cardsOpen', 'rulesOpen', 'eigenDeel'])
       ok(!(inst && k in inst), `update (${naam}): het oude veld ${k} blijft staan`);
     await page.context().close();

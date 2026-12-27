@@ -553,12 +553,18 @@ uitlegzin onder een knop die zichzelf uitlegt: minder is meer.
 ## Kaarten
 
 `DECKS` bovenaan `index.html`, één regel per kaart. Een stand is een
-plafond: `poolFor()` geeft alle kaarten tot en met die moeilijkheid (90, 183,
+plafond: `poolFor()` geeft alle kaarten tot en met die moeilijkheid (108, 210,
 275). Stuur de moeilijkheid bij met kaarten, nooit door scheef te trekken.
 
 - één betekenis los van context, niets cultureel gebonden (mensenwerk, geen
   test ziet het);
+- het woord is wat een kind dat niet leest in het beeld ziet (🔍 is
+  "vergrootglas", niet "zoeken");
 - geen dubbele emoji of woorden, ook niet over de standen heen;
+- lijkt een kaart op een andere, zet ze dan samen in `APART`: een potje
+  krijgt van elke groep hoogstens één (`Spel.drawDeck`);
+- een ander woord bij dezelfde kaart krijgt een regel in `HERNOEMD`, want
+  de telefoon onthoudt kaarten op hun woord;
 - geen ZWJ-reeksen en geen huidskleur-modifiers;
 - na een nieuwe emoji: `tools/emoji.py` draaien, anders zit haar tekening
   niet in de ingebakken letter (`test/deck.test.js` valt dan om).
