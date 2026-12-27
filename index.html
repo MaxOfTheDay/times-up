@@ -192,8 +192,8 @@ addEventListener("unhandledrejection", e => {
   --paper-2: #E7D9C0;   /* verzonken vlakken: putjes, hulpknoppen, tracks */
   /* Het papier van de kaart onder vijf seconden (zie
      .card[data-time="crit"]): warmer, niet donkerder. --ink-2 haalt er nog
-     5,0:1. */
-  --paper-hot: #EACB9C;
+     5,9:1. */
+  --paper-hot: #F5DDB0;
   --ink:     #14110F;   /* contour én alle primaire tekst      (15,9:1)   */
   --ink-2:   #5C5142;   /* bijschriften en uitleg              ( 6,6:1)   */
   --rule:    #8C8069;   /* scheidingslijnen                    ( 3,3:1)   */
@@ -216,14 +216,17 @@ addEventListener("unhandledrejection", e => {
 
   /* ---- de klok ----
      Eén ramp over drie standen: goud, gebrand, pruim. Pruim ligt ver van
-     beide ploegkleuren (45° van Vos, 113° van Uil) en haalt tegen de
-     inkt-contour 2,51:1; het cijfer ernaast 6,34:1 op papier. De laatste stap
+     beide ploegkleuren (37° van Vos, 121° van Uil) en haalt tegen de
+     inkt-contour 2,95:1; het cijfer ernaast 4,57:1 op zijn vak. De laatste stap
      is een tintdraai, geen verdonkering: "dit is iets anders", niet "minder
      licht". Kleur staat niet alleen: onder vijf seconden wordt de band
      dikker, warmt het papier op, groeit het cijfer en versnelt de tik. */
-  --time-3: #A8790B;         /* ruim tijd    ( 3,3:1 op papier) */
-  --time-2: #9E4E10;         /* 10 tot 5 s   ( 5,0:1 op papier) */
-  --time-1: #96276B;         /* onder 5 s    ( 6,3:1 op papier) */
+  --time-3: #D79A06;         /* ruim tijd    ( 2,1:1 op papier, 7,6:1 op de contour) */
+  --time-2: #CF6A14;         /* 10 tot 5 s   ( 3,1:1 op papier) */
+  --time-1: #B02468;         /* onder 5 s    ( 5,4:1 op papier) */
+  /* Het cijfer is klein en staat op --paper-2: daar haalt het oranje van de
+     band 2,6:1. Dezelfde tint, donkerder. */
+  --time-2-cijfer: #9E4E10;  /* 10 tot 5 s   ( 4,3:1 op zijn vak) */
 
   --team: var(--team-vos);   /* per beurt gezet; alleen ploegvlakken lezen dit */
 
@@ -7290,8 +7293,9 @@ function repaintClock() { paintClock(lastMs, lastTotal); }
 function timerStage(ms) {
   return ms <= 5000 ? "crit" : ms <= 10000 ? "warn" : "ok";
 }
+/* De kleur van het cijfer, niet van de band: die staat in CSS. */
 function timerColour(ms) {
-  return ms <= 5000 ? "var(--time-1)" : ms <= 10000 ? "var(--time-2)" : "var(--time-3)";
+  return ms <= 5000 ? "var(--time-1)" : ms <= 10000 ? "var(--time-2-cijfer)" : "var(--ink-2)";
 }
 
 /* Wat de klok het vorige beeld schreef. De band schuift elk beeld; de rest
@@ -7319,7 +7323,7 @@ function paintClock(ms, totalMs) {
      zit vooral in de rand, de klop van de kaart en het tempo van de tik. */
   const secs = Math.ceil(ms / 1000), dig = $("#clockDigits");
   zet(dig, "secs", secs, (el, v) => { el.textContent = v; });
-  zet(dig, "kleur", ms <= 10000 ? timerColour(ms) : "var(--ink-2)", (el, v) => el.style.setProperty("--tcol", v));
+  zet(dig, "kleur", timerColour(ms), (el, v) => el.style.setProperty("--tcol", v));
   /* Ook op nul blijft het cijfer groot: die nul is het laatste woord van de
      beurt. De klop blijft op ms > 0. */
   zet(dig, "crit", ms <= 5000, (el, v) => el.classList.toggle("crit", v));
