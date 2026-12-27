@@ -166,7 +166,8 @@ Elk punt heeft een hoofdstuk met dezelfde naam in `docs/ontwerp.md`.
 **Kleur betekent één ding.** Rood is Vos, blauw is Uil, en verder niets.
 Toestanden pakken een kleur uit `:root`: `--go` (goud: "dit, nu", de knop om
 nu in te drukken, de keuze die geldt, de ronde van nu, de kroon), `--good`
-(geraden), `--time-3/2/1` (de hitte van de klok). Stoppen en "mag niet"
+(geraden), `--time-3/2/1` (de hitte van de klok; het cijfer neemt
+onder tien `--time-2-cijfer`). Stoppen en "mag niet"
 hebben geen eigen kleur: inkt, met een vorm. Tel bij een nieuw
 element hoe vaak die kleur al op datzelfde scherm staat. Kleur staat nooit
 alleen: elke toestand heeft een tweede kanaal (vorm, teken, woord,

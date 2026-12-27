@@ -340,6 +340,18 @@ de pauze. Wat er dan nog telt is het stukje pruim dat over is; hoeveel er al
 op is, hoeft niemand in die vijf tellen te zien. Bij tijd om sluit de baan
 in `--ink-2` zoals altijd.
 
+**Frisse inkten, dezelfde vorm.** De ramp was gekozen op contrast met het
+papier (goud op 3,3:1) en las daardoor als bruin: een vieze lijst om de
+kaart naast het heldere goud van de knoppen. Nu is het goud goud, het oranje
+oranje, en het warme papier licht in plaats van karton. Dat goud haalt maar
+2,1:1 op papier. Dat mag, omdat de band nooit alleen staat: de inktcontour
+ligt eraan vast (7,6:1) en de seconden staan ernaast. Het cijfer leunt niet
+op een contour en houdt daarom zijn eigen, donkerder oranje
+(`--time-2-cijfer`). Voorgelegd en niet gekozen: een inktlijn om de band,
+een smallere band zonder baan, een zwarte band, een kraal aan het eind, een
+rand die als een zandloper leegloopt en een kaart die in haar geheel
+leegloopt. De beweging blijft zoals ze is.
+
 ## Vorm zegt wat het is, diepte hoe zwaar
 
 Drie kanalen, en ze doen elk één ding:
