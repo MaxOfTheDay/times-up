@@ -143,6 +143,16 @@ test('Vorm en diepte: elke knop staat in de lijst van 3. KNOPPEN, anders veert h
   assert.deepEqual(fout, []);
 });
 
+test('Vos en Uil zitten achter de rand van hun stuk en worden niet geknipt', () => {
+  const alle = cssRegels();
+  for (const sel of ['.gluur', '#s-handoff #hoTally .side .head', '#wnPiles .tally .head']) {
+    const eigen = alle.filter(r => r.sel === sel);
+    assert.ok(eigen.some(r => /z-index:\s*-2/.test(r.body)), `${sel} ligt niet op z-index -2`);
+    const knip = eigen.find(r => /clip-path/.test(r.body));
+    assert.equal(knip, undefined, `${sel} wordt geknipt; dat geeft een lijntje op de rand`);
+  }
+});
+
 test('De grond stroomt: #s-handoff, #s-play en #s-winner krijgen geen screenIn', () => {
   const r = cssRegels().find(r => /animation:\s*none/.test(r.body) && /#s-handoff/.test(r.sel));
   assert.ok(r, 'geen regel die screenIn uitzet op #s-handoff');

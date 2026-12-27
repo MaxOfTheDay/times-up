@@ -477,6 +477,23 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   border: var(--line) solid var(--ink);
   box-shadow: var(--lift-1) var(--lift-1) 0 0 var(--ink);
 }
+/* Een stuk met Vos en Uil op zijn bovenrand (het merk, de opdrachtkaart, de
+   eindkaart): zij zitten er echt achter. Het vlak zelf ligt op ::before
+   (-1), de dieren op -2 eronder, de inhoud erboven. Zo is er maar één rand,
+   die van het stuk, en wat eronder steekt is altijd bedekt. Niet knippen met
+   clip-path: de browser rondt een knip en een rand elk apart af op
+   schermpixels, zeker als het dier beweegt, en dan ligt er een lijntje van
+   het dier in de rand of van de grond erboven. Tussen het stuk en het dier
+   mag niets een eigen stapelcontext openen (transform, scale, z-index),
+   anders komt het dier voor het stuk te liggen. */
+.wordmark.surface, #hoRoundCard.surface, #wnPiles.surface {
+  isolation: isolate; background: none; border-color: transparent; box-shadow: none;
+}
+.wordmark::before, #hoRoundCard::before, #wnPiles::before {
+  content: ""; position: absolute; z-index: -1; inset: calc(var(--line) * -1);
+  background: var(--paper); border: var(--line) solid var(--ink);
+  box-shadow: var(--lift-1) var(--lift-1) 0 0 var(--ink);
+}
 
 /* ============================================================
    3. KNOPPEN
@@ -763,10 +780,12 @@ button.mk-sluiter:active, button.mk-staf.klaar:active {
    een inkt-vlak kun je de misregistratie óf de lift hebben, niet allebei.
    Geen contour: een crème rand ertussen geeft vier rechthoeken, een rand op
    --paper een spleet. */
-.wordmark {
-  background: var(--ink);
-  border: 0;
+.wordmark::before {
+  inset: 0; background: var(--ink); border: 0;
   box-shadow: var(--lift-1) var(--lift-1) 0 0 var(--go);
+}
+.wordmark {
+  border: 0;
   padding: 22px 30px 26px;
   transform: rotate(-2deg);
   text-align: center;
@@ -1804,15 +1823,15 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   width: 44px; height: 44px;
 }
 /* Op de overdracht zitten ze op de rand van de opdrachtkaart, zoals op de
-   titel op de rand van het merk (.gluur): dezelfde knip, dezelfde kanteling,
+   titel op de rand van het merk (.gluur): erachter, met dezelfde kanteling en
    dezelfde adem. Wie aan zet is staat rechtop, de ander is tot de ogen achter
    de rand gezakt en gluurt. Bij een beurtwissel duikt wie net speelde weg en komt de
    ander omhoog (zie handoff()); bij de worp wippen ze om beurten op tot hij
    landt. In de standregel blijven alleen de cijfers, elk onder zijn dier.
    Alleen hier: in het pauzepaneel ligt de achterkant op de speelkaart, en
    boven die kaart ligt de balk.
-   --rand is de maat van het dier, --pt de bovenmarge van de kaart: de knip
-   ligt precies op de buitenkant van haar inktrand. Twee ids, zodat dit wint
+   --rand is de maat van het dier, --pt de bovenmarge van de kaart: --zak
+   van het dier zit achter de kaart. Twee ids, zodat dit wint
    van de maten van .mini-score hierboven en in de media queries. */
 #s-handoff #hoRoundCard {
   --rand: clamp(56px, 19vw, 76px);
@@ -1829,25 +1848,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
 }
 #s-handoff #hoTally .side .head {
   position: absolute; left: 0; width: 100%; aspect-ratio: 1;
-  bottom: calc(100% + var(--pt) + var(--line) - var(--zak));
-  clip-path: inset(-120% -60% calc(var(--zak) - var(--line) / 4) -60%);
-}
-/* De knip ligt ín de inktrand, onder een eigen strook inkt op precies de
-   plek van die rand. De browser lijnt de rand van de kaart uit op hele
-   schermpixels, de knip niet: lag de knip op de buitenkant van de rand, dan
-   bleef er onder elk dier een haarlijn grond (blauw onder de vos, rood onder
-   de uil). De strook dekt de bovenste drie kwart van de rand, lijnt op
-   dezelfde manier uit en valt erop weg; de knip ligt een kwart diep, ruim
-   binnen de strook. Valt de knip op een rand van de strook, dan komt de
-   haarlijn daar terug; een strook zo dik als de hele rand steekt aan de
-   binnenkant een schermpixel uit. Zo breed als het dier en een beetje: op
-   de smalle kaart van liggend stak een bredere strook buiten de kaart. De
-   strook hangt aan .side, niet aan .head: de knip van .head zou haar
-   meeknippen. */
-#s-handoff #hoTally .side::after {
-  content: ""; position: absolute; left: -8%; right: -8%; z-index: 1;
-  bottom: calc(100% + var(--pt) + var(--line) / 4); height: calc(var(--line) * .75);
-  background: var(--ink);
+  bottom: calc(100% + var(--pt) + var(--line) - var(--zak)); z-index: -2;
 }
 #s-handoff #hoTally .side .head > svg {
   width: 100%; height: 100%;
@@ -1863,8 +1864,8 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   translate: 0 0;
   transition: translate calc(var(--t-groot) * var(--dur)) var(--e-los);
 }
-/* De adem op het vak, om de lijn van de knip (zie .gluur op de titel). */
-#s-handoff #hoTally .side .head { transform-origin: 50% calc(100% - var(--zak) + var(--line) / 4); }
+/* De adem op het vak, om de rand van de kaart (zie .gluur op de titel). */
+#s-handoff #hoTally .side .head { transform-origin: 50% calc(100% - var(--zak)); }
 #s-handoff #hoTally .side.up .head {
   animation: gluurAdem calc(2.8s / max(var(--dur), .001)) var(--e-vloei) infinite;
 }
@@ -2463,8 +2464,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
    op de overdracht (.gluur, #hoTally): wie won rechtop, juichend en met de
    kroon, de ander gluurt tot de ogen. In de kaart staan alleen de totalen
    en de drie rondes, dus de kaart is lager en de knop staat waar hij op de
-   overdracht staat. Dezelfde knip als daar: een kwart in de inktrand, onder
-   een eigen strook inkt (zie #hoTally .side::after). Bij gelijkspel staan ze
+   overdracht staat. Ook hier zitten ze achter de kaart. Bij gelijkspel staan ze
    allebei rechtop, even groot. */
 #wnPiles.wn-kaart {
   --wn-pt: max(18px, min(3vh, 26px));
@@ -2479,14 +2479,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
 #wnPiles .tally .head {
   position: absolute; left: calc(50% - var(--rand) / 2);
   width: var(--rand); aspect-ratio: 1;
-  bottom: calc(100% + var(--wn-pt) + var(--line) - var(--zak));
-  clip-path: inset(-120% -60% calc(var(--zak) - var(--line) / 4) -60%);
-}
-#wnPiles .tally::after {
-  content: ""; position: absolute; z-index: 1;
-  left: calc(50% - var(--rand) * .58); width: calc(var(--rand) * 1.16);
-  bottom: calc(100% + var(--wn-pt) + var(--line) / 4); height: calc(var(--line) * .75);
-  background: var(--ink);
+  bottom: calc(100% + var(--wn-pt) + var(--line) - var(--zak)); z-index: -2;
 }
 #wnPiles .tally .mascot-sm {
   width: 100%; height: 100%;
@@ -2502,7 +2495,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
 #wnPiles .kroon { transform-box: fill-box; transform-origin: 50% 100%; }
 /* Na het juichen ademt wie won, zoals wie op de overdracht aan zet is: het
    scherm komt tot rust en de stand is te lezen. */
-#wnPiles .tally .head { transform-origin: 50% calc(100% - var(--zak) + var(--line) / 4); }
+#wnPiles .tally .head { transform-origin: 50% calc(100% - var(--zak)); }
 #wnPiles .tally.winner.adem .head {
   animation: gluurAdem calc(2.8s / max(var(--dur), .001)) var(--e-vloei) infinite;
 }
@@ -2737,8 +2730,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
    en elk een kant op gekanteld. Een kwart van hen zit achter de plaat
    (--zak): zo gluren ze echt, in plaats van erbovenop te staan, en balanceert
    de vos niet op de punt van zijn snuit. De rand van de plaat is hun
-   onderkant; het knippen gebeurt recht, en alleen de tekening kantelt
-   (rotate op de svg), zodat de knip evenwijdig aan de plaat loopt. Ze horen
+   onderkant: de plaat ligt over hen heen (zie 2. OPPERVLAK). Ze horen
    bij het merk (draaien en landen mee) en zijn zo groot als een letter van
    de titel. Het merk maakt ruimte met een marge bovenaan, zodat de groep als
    geheel in het midden staat. */
@@ -2748,20 +2740,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   --zak: calc(var(--gluur) * .24);
   position: absolute; bottom: calc(100% - var(--zak)); width: var(--gluur); aspect-ratio: 1;
   display: block; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  /* De knip staat stil en snijdt alleen onderaan, op de rand van de plaat.
-     Boven en opzij ruim, zodat een sprong of een kanteling nergens afknipt. */
-  clip-path: inset(-120% -60% calc(var(--zak) - var(--diep)) -60%);
-}
-/* De knip ligt --diep ín de plaat, onder een strook inkt bovenaan de plaat.
-   De browser zet de rand van de plaat en de knip elk met hun eigen
-   gladde rand neer; lagen die twee op dezelfde lijn, dan scheen daartussen
-   een haarlijn papier door, die tijdens de adem flikkerde (de adem schaalt
-   het vak op de grafische kaart). Nu valt de knip onder de strook, en de
-   bovenkant van de strook is de bovenkant van de plaat zelf. */
-.wordmark { --diep: 3px; }
-.wordmark::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 1;
-  height: calc(var(--diep) + 1px); background: var(--ink); pointer-events: none;
+  z-index: -2;
 }
 .gluur[data-team="0"] { left: var(--kant);  --kantel: -8deg; }
 .gluur[data-team="1"] { right: var(--kant); --kantel: 7deg; }
@@ -2775,11 +2754,7 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   rotate: var(--kantel); transform-origin: 50% 76%;
   will-change: transform;
 }
-/* Bij binnenkomst komen ze van achter de rand omhoog kijken, één na één. Ze
-   schuiven onder de stilstaande knip door; er beweegt dus maar één ding, en
-   dat kan de grafische kaart alleen. Een meeschuivende clip-path liep op een
-   telefoon een paar beelden achter de tekening aan, en dat gaf het
-   schokken op de rand. */
+/* Bij binnenkomst komen ze van achter de rand omhoog kijken, één na één. */
 @keyframes gluurOp { from { translate: 0 100%; } to { translate: 0 0; } }
 @keyframes gluurAdem { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
 #s-title.on .gluur svg {
@@ -2793,8 +2768,8 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
    svg met een eigen rotate of translate niet door de grafische kaart
    bewegen: dan tekende de hoofddraad elk beeld opnieuw, zolang het scherm
    openstond, en op een groot scherm kostte dat elk beeld het hele
-   stippenvlak. Het vak ademt om de lijn van de knip, zodat die stil blijft
-   liggen; de svg erin draait om hetzelfde punt. */
+   stippenvlak. Het vak ademt om de rand van de plaat, net als de svg erin
+   draait. */
 .gluur { transform-origin: 50% calc(100% - var(--zak)); }
 #s-title.on .gluur {
   animation: gluurAdem calc(2.8s / max(var(--dur), .001)) var(--e-vloei) infinite;
@@ -7161,10 +7136,10 @@ $("#btnStartTurn").addEventListener("click", e => {
   const s = $("#s-handoff").getBoundingClientRect();
   /* De druk zelf rimpelt nog op de grond van de overdracht. */
   veldHo.rimpel(kn.left + kn.width / 2 - s.left, kn.top + kn.height / 2 - s.top, 1.2, kn.width / 2);
-  draaiWeg([kaart, $("#hoTally")], OMDRAAI);
+  draaiWeg([kaart], OMDRAAI);
   knop.animate([{ translate: "0 0" }, { translate: "0 " + (innerHeight - kn.top + 20) + "px" }],
     { duration: OMDRAAI, easing: curve("weg"), fill: "forwards" });
-  const terug = () => { vertrekt = false; zetTerug([kaart, $("#hoTally"), knop]); };
+  const terug = () => { vertrekt = false; zetTerug([kaart, knop]); };
   na(OMDRAAI, () => {
     /* Uit beeld geraakt tijdens het omdraaien: dan niet beginnen. Het scherm
        heette nog "handoff", dus er werd niets gepauzeerd, en het aftellen en
@@ -7172,7 +7147,7 @@ $("#btnStartTurn").addEventListener("click", e => {
        komt terug, zoals bij een afgebroken aftellen. */
     vertrekt = false;
     if ($("#pauze").hidden && !document.hidden) startTurn();
-    zetTerug([kaart, $("#hoTally"), knop]);
+    zetTerug([kaart, knop]);
   }, terug);
 });
 
