@@ -2754,6 +2754,12 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   rotate: var(--kantel); transform-origin: 50% 76%;
   will-change: transform;
 }
+/* De ogen kijken naar je vinger (kijkNaar()). De maat komt van de svg; ze
+   erft door <use> heen in het symbool. */
+.oog {
+  translate: var(--kijk-x, 0px) var(--kijk-y, 0px);
+  transition: translate calc(var(--t-los) * var(--dur)) var(--e-uit);
+}
 /* Bij binnenkomst komen ze van achter de rand omhoog kijken, één na één. */
 @keyframes gluurOp { from { translate: 0 100%; } to { translate: 0 0; } }
 @keyframes gluurAdem { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
@@ -2893,10 +2899,12 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   </g>
   <symbol id="m-vos" viewBox="0 0 100 100">
     <use href="#m-vos-kop"/>
-    <circle cx="33" cy="45" r="7"     fill="#14110F"/>
-    <circle cx="67" cy="45" r="7"     fill="#14110F"/>
-    <circle cx="35.5" cy="42.5" r="2.4" fill="#F4EBDA"/>
-    <circle cx="69.5" cy="42.5" r="2.4" fill="#F4EBDA"/>
+    <g class="oog">
+      <circle cx="33" cy="45" r="7"     fill="#14110F"/>
+      <circle cx="67" cy="45" r="7"     fill="#14110F"/>
+      <circle cx="35.5" cy="42.5" r="2.4" fill="#F4EBDA"/>
+      <circle cx="69.5" cy="42.5" r="2.4" fill="#F4EBDA"/>
+    </g>
   </symbol>
   <symbol id="m-vos-dicht" viewBox="0 0 100 100">
     <use href="#m-vos-kop"/>
@@ -2928,10 +2936,12 @@ button.ho-count:enabled:active { transform: translate(2px, 2px); }
   <path id="m-uil-snavel" d="M50 58 L42 70 H58 Z" fill="#F2B705" stroke="#14110F" style="stroke-width: max(4px, min(var(--pen, 0px) * .8, 8px))" stroke-linejoin="round"/>
   <symbol id="m-uil" viewBox="0 0 100 100">
     <use href="#m-uil-kop"/>
-    <circle cx="35" cy="46" r="7"     fill="#14110F"/>
-    <circle cx="65" cy="46" r="7"     fill="#14110F"/>
-    <circle cx="37.5" cy="43.5" r="2.4" fill="#F4EBDA"/>
-    <circle cx="67.5" cy="43.5" r="2.4" fill="#F4EBDA"/>
+    <g class="oog">
+      <circle cx="35" cy="46" r="7"     fill="#14110F"/>
+      <circle cx="65" cy="46" r="7"     fill="#14110F"/>
+      <circle cx="37.5" cy="43.5" r="2.4" fill="#F4EBDA"/>
+      <circle cx="67.5" cy="43.5" r="2.4" fill="#F4EBDA"/>
+    </g>
     <use href="#m-uil-snavel"/>
   </symbol>
   <symbol id="m-uil-dicht" viewBox="0 0 100 100">
@@ -4349,6 +4359,7 @@ const Snd = (() => {
   let on = true;                 // te wisselen in de instellingen
   let houd = null;               // de toon van de lange druk (houdAan())
   let laatstePlop = -1e9;        // zie plop()
+  let papier = null;             // de ruis van kaart(), één keer gemaakt
   const PLOP_MS = 70;
   const HOUD_F = 520, HOUD_VOL = .1;
   /* Hoe hoger de toon, hoe zachter: op een telefoon klinkt het octaaf
@@ -4460,6 +4471,35 @@ const Snd = (() => {
        vlak is hier vrij en betekent precies één ding: dit kan niet. Nooit
        hetzelfde geluid als pas(), want dat is een ander bericht. */
     nee()   { stopLaatste(); tone(554, .06, "triangle", .22, 0); tone(554, .06, "triangle", .22, .12); },
+    /* Een kaart draait om: papier, het enige geluid zonder toonhoogte. Een
+       veeg ruis die oploopt terwijl de kaart smal wordt (85 ms), en een
+       zachte tik als ze ligt; samen 120 ms, zodat het klaar is voor wat er
+       op de achterkant spreekt (OMDRAAI is 140). Niet op nul: daar draait
+       de kaart om op het startsein (go()). */
+    kaart() {
+      stopLaatste();
+      if (!on) return;
+      const c = ac(); if (!c || !wekbaar(c)) return;
+      if (!papier) {
+        papier = c.createBuffer(1, Math.round(c.sampleRate * .1), c.sampleRate);
+        const d = papier.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const t = c.currentTime;
+      [[1500, 4200, 1.1, .34, 0, .045, .085], [1500, 900, 1.4, .6, .085, .003, .035]]
+        .forEach(([van, tot, q, vol, at, op, dur]) => {
+          const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = t + at;
+          s.buffer = papier;
+          f.type = "bandpass"; f.Q.value = q;
+          f.frequency.setValueAtTime(van, t0);
+          f.frequency.exponentialRampToValueAtTime(tot, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + op);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          s.connect(f).connect(g).connect(out() || c.destination);
+          s.start(t0); s.stop(t0 + dur + .02);
+        });
+    },
     tick(f, v) { tone(f || 1600, .022, "square", v || .08, 0); },
     /* De lange druk op stoppen: één toon die met de cirkel naar huis
        meeloopt, een octaaf omhoog terwijl je houdt (HOUD_F tot 2x) en weer
@@ -4645,6 +4685,7 @@ const Tril = (() => {
     nee()   { buzz([20, 40, 20]); },          // geweigerd -- de enige "nee" in de app
     zag()   { buzz([20, 110, 20]); },         // dubbele tik, niet geteld: trager dan nee()
     tel()   { buzz(20); },                    // 3 - 2 - 1
+    kaart() { buzz(20); },                    // je draait de kaart om (start, pauze)
     go()    { buzz(60); },                    // de klok loopt -- ver van pas (40)
     ijk()   { buzz(20); },                    // lange druk, op een derde en twee derde
     doe()   { buzz(50); },                    // lange druk voltooid
@@ -7127,7 +7168,7 @@ function draaiWeg(els, ms) {
 function zetTerug(els) { els.forEach(el => el && el.getAnimations().forEach(a => a.cancel())); }
 $("#btnStartTurn").addEventListener("click", e => {
   if (vertrekt || e.currentTarget.classList.contains("neer")) return;
-  Snd.unlock();
+  Snd.unlock(); Snd.kaart(); Tril.kaart();
   const kaart = $("#hoRoundCard"), k = kaart.getBoundingClientRect();
   goKaart = k.width > 0 ? k : null;
   if (stilAan() || !goKaart) { startTurn(); return; }
@@ -7479,6 +7520,7 @@ function breekAftellenAf() {
   if (countRaf === null || breekt) return;
   telTimers.forEach(clearTimeout); telTimers = [];
   breekt = true;
+  Snd.kaart();
   draaiOm(p => {
     breekt = false;
     if (countRaf === null || current !== "play") return;
@@ -8890,6 +8932,49 @@ $$(".gluur").forEach(g => g.addEventListener("pointerdown", () => {
     zetGezicht(ander.querySelector("svg"), "-blij", 400);
   });
 }));
+/* Vos en Uil kijken naar je vinger, waar ze op een rand zitten: de titel, de
+   overdracht en de eindstand. De ogen schuiven hoogstens KIJK_VER (in de
+   honderdsten van de tekening, opzij en op en neer): bij Uil blijft de pupil
+   net in het wit, bij Vos het oog los van de snuit. Een vinger op het dier zelf geeft minder uitslag. Los je, dan kijken ze na
+   KIJK_NA weer voor zich. Meten gebeurt één keer per beeld, en alleen als er
+   een vinger of muis beweegt. Een dicht of lachend oog heeft geen pupil en
+   kijkt dus niet; bij beperkte beweging kijkt niemand. */
+const KIJK_VER = [[5, 3.5], [6.5, 6.5]], KIJK_NA = 900;
+let kijkers = [], kijkPunt = null, kijkTimer = 0;
+function kijkNaar() {
+  const { x, y } = kijkPunt;
+  kijkPunt = null;
+  if (stilAan()) return;
+  const nu = $$("#s-title.on .gluur svg, #s-handoff.on .head svg, #s-winner.on .mascot-sm")
+    .map(svg => ({ svg, r: svg.getBoundingClientRect(), u: svg.querySelector(":scope > use") }))
+    .filter(d => d.r.width && d.u);
+  nu.forEach(({ svg, r, u }) => {
+    const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height * .45);
+    const [vx, vy] = KIJK_VER[u.getAttribute("href").startsWith("#m-uil") ? 1 : 0];
+    const d = Math.max(Math.hypot(dx, dy), r.width * .6);
+    svg.style.setProperty("--kijk-x", (dx / d * vx).toFixed(2) + "px");
+    svg.style.setProperty("--kijk-y", (dy / d * vy).toFixed(2) + "px");
+  });
+  kijkers = nu.map(d => d.svg);
+}
+function kijkMee(e) {
+  if (current !== "title" && current !== "handoff" && current !== "winner") return;
+  if (!kijkPunt) requestAnimationFrame(kijkNaar);
+  kijkPunt = { x: e.clientX, y: e.clientY };
+  clearTimeout(kijkTimer);
+  /* Een muis laat nooit los: stil is dan genoeg. */
+  if (e.type === "pointermove" && e.pointerType === "mouse") kijkVoorUit();
+}
+function kijkVoorUit() {
+  clearTimeout(kijkTimer);
+  kijkTimer = setTimeout(() => {
+    kijkers.forEach(svg => { svg.style.removeProperty("--kijk-x"); svg.style.removeProperty("--kijk-y"); });
+    kijkers = [];
+  }, KIJK_NA);
+}
+["pointerdown", "pointermove"].forEach(t => addEventListener(t, kijkMee, { capture: true, passive: true }));
+["pointerup", "pointercancel"].forEach(t => addEventListener(t, kijkVoorUit, { capture: true, passive: true }));
+
 /* Een wip die een vinger begon, landt op de rand van het merk, en die
    landing drukt op het bord: een rimpel vanaf onder haar voeten, op het
    moment van de klets (78% van de wip). Kleiner dan een knop. Wat de dieren
@@ -9259,6 +9344,7 @@ function turnEnd() {
      al gewonnen is -- een beurt die al beëindigd is, beëindigt hij niet
      nog eens. Na het omdraaien (OMDRAAI) kijkt hij nog een keer. */
   if (!G || current !== "play") return;
+  Snd.kaart();
   draaiOm(p => {
     if (!G || current !== "play") return;
     /* De buit klinkt als de telling op de overdracht (telBuit()). Daarna
@@ -9291,6 +9377,8 @@ function endRound(rest) {
   const afgebroken = () => $("#s-play").classList.remove("leeg");
   na(BEURT_ADEM, () => {
     if (!G) { afgebroken(); return; }
+    /* Bij beperkte beweging draait er niets, en spreken de klokjes meteen. */
+    if (!stilAan()) Snd.kaart();
     draaiOm(p => {
       $("#s-play").classList.remove("leeg");
       if (!G || current !== "play") return;
@@ -9599,6 +9687,7 @@ $("#btnAgain").addEventListener("click", e => {
   };
   if (stilAan() || !m.width) { verder(); return; }
   vertrekt = true;
+  Snd.kaart();
   draaiWeg([stand], OMDRAAI);
   na(OMDRAAI, verder, () => { vertrekt = false; zetTerug([stand]); });
 });
@@ -9676,6 +9765,7 @@ function openPause() {
   /* Pauze is er alleen tijdens een beurt: op de overdracht loopt geen klok,
      en daar is het huisje zelf de uitgang (#btnStopHo). */
   if (current !== "play" || !G || G.card === null) return;
+  Snd.kaart(); Tril.kaart();
   pauseMs = remaining();
   stopClock();
   releaseWake();
@@ -9820,6 +9910,7 @@ function closePause() {
   if (pauzeDicht) return;
   const pn = $("#pauze .panel");
   if (kaartOm && $("#pauze").classList.contains("kaart") && !stilAan() && pn.animate) {
+    Snd.kaart();          // klaar voor verder() klinkt
     pauzeDicht = pn.animate([{ transform: "none" }, { transform: "scaleX(0)" }],
       { duration: OMDRAAI, easing: curve("weg"), fill: "forwards" });
     pauzeDicht.onfinish = () => { stopPauzeDicht(); sluitPauze(); };
@@ -9887,6 +9978,7 @@ $("#hoCards").addEventListener("click", () => {
   kijkReturn = document.activeElement;
   screensInert(true);
   $("#kijk").hidden = false;
+  Snd.kaart();
   legKijk();
   $("#kijk").focus({ preventScroll: true });
 });
@@ -9929,6 +10021,7 @@ function legKijk() {
 function sluitKijk() {
   const el = $("#kijk"), pn = $("#kijk .panel");
   if (el.hidden || kijkDicht) return;
+  Snd.kaart();
   if (el.classList.contains("kaart") && !stilAan() && pn.animate) {
     kijkDicht = pn.animate([{ transform: "none" }, { transform: "scaleX(0)" }],
       { duration: OMDRAAI, easing: curve("weg"), fill: "forwards" });
@@ -10207,6 +10300,7 @@ $("#btnStart").addEventListener("click", () => {
   const verder = () => { vertrekt = false; newGame(); rimpelDoor(k, m.width ? m : null); zetTerug([merk]); };
   if (stilAan() || !m.width) { verder(); return; }
   vertrekt = true;
+  Snd.kaart();
   draaiWeg([merk], OMDRAAI);
   na(OMDRAAI, verder, () => { vertrekt = false; zetTerug([merk]); });
 });

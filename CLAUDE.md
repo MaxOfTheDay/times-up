@@ -157,7 +157,7 @@ overbodig; anders krijgt ze hier een achtste regel. (Zeven werkwoorden)
 | Omdraaien | wat nu komt staat op de achterkant | smal tot een rand en breed op de plek (`draaiOm()`/`draaiWeg()`, `landOm()`) |
 | Stromen | wiens beurt het is | een grond groeit als cirkel uit wat je aanraakte of uit de kaart (ploegkleur over papier, papier over ploegkleur); nooit een vervaging |
 | Vliegen | dit is binnen | de geraden kaart naar de buit (`vliegKaart()`) |
-| Leven | alleen Vos en Uil | ademen, knipperen, wippen, juichen, schrikken, duiken en gluren |
+| Leven | alleen Vos en Uil | ademen, knipperen, wippen, juichen, schrikken, duiken, gluren, en kijken naar je vinger |
 
 ## Ontwerpregels
 
@@ -470,7 +470,11 @@ zeven, zoals `goed()`). De eindstand en de overdracht tellen op met `Snd.tel()`,
 met de tik van de klok; de kroon landt met `Snd.kroon()`. Een vinger op de
 punten (een tik op de grond van de titel, de overdracht of de eindstand)
 klinkt als `Snd.plop()`, hoogstens één per `PLOP_MS`; de rimpel van een
-knop of van een landend dier niet. Een
+knop of van een landend dier niet. Een kaart die omdraait klinkt als papier
+(`Snd.kaart()`, het enige geluid zonder toonhoogte), bij elke omdraai behalve
+die op nul (daar is het startsein); draai je haar zelf met start of pauze, dan
+trilt ze licht (`Tril.kaart()`). Ze duurt 120 ms, korter dan `OMDRAAI`, zodat
+wat er op de achterkant spreekt erna komt. Een
 trilling duurt minstens 20 ms en heeft één van vijf lengtes (20 licht, 30
 de sluiter, 40 dof, 50 de deur, 60 het startsein) of een eigen ritme; twee
 betekenissen liggen nooit minder dan 10 ms uit elkaar. Het ritme van een
@@ -518,7 +522,8 @@ Elke beweging heeft haar eigen eigenschap (`rotate`, `translate`,
 zit op het vak om de svg (`.gluur`, `.head`), want een svg met een eigen
 `rotate` beweegt in Chrome niet op de grafische kaart. Zet er niets bij.
 De titel komt binnen zonder `screenIn`. Wie een dier aantikt, laat het wippen
-en het andere antwoordt (`wipOpRand()`); de landing van zo'n wip rimpelt de
+en het andere antwoordt (`wipOpRand()`); hun ogen volgen je vinger, hier, op
+de overdracht en op de eindstand (`kijkNaar()`). De landing van zo'n wip rimpelt de
 punten. Wat de dieren uit zichzelf doen, rimpelt niet. Een tik op de plaat
 zelf draait de zandloper meteen om (`draaiGlas()`, op `rotate`); de plaat
 zakt niet in en er komt geen rimpel. In de punten onderaan (liggend rechtsonder) staat

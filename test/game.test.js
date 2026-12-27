@@ -80,6 +80,14 @@ const ok = (c, m) => { if (!c) fails.push(m); };
   const benoemd = async waar => (await naamloos(page)).forEach(f => fails.push(`${waar}: ${f}`));
   await benoemd('titel');
 
+  // Vos en Uil kijken naar de vinger, en daarna weer voor zich.
+  const kijkt = () => page.evaluate(() => [...document.querySelectorAll('#s-title .gluur svg')]
+    .map(s => parseFloat(s.style.getPropertyValue('--kijk-x')) || 0));
+  await page.mouse.move(4, 500); await page.waitForTimeout(100);
+  ok((await kijkt()).every(x => x < -1), 'Vos en Uil kijken niet naar links, waar de vinger is');
+  await page.waitForTimeout(1100);
+  ok((await kijkt()).every(x => x === 0), 'Vos en Uil kijken na de vinger niet weer voor zich');
+
   // Het tandwiel is een gewone tik: instellingen openen is niets
   // onomkeerbaars, en het tandwiel bestaat toch al alleen op dit scherm.
   await page.click('#btnGear');
