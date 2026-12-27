@@ -170,6 +170,37 @@ const ok = (c, m) => { if (!c) fails.push(m); };
   console.log(`  plafond: elke stand bevat alles eronder, zwaarste ${plafond.zwaarste} kaarten`);
 
   /* ------------------------------------------------------------------
+   * APART en HERNOEMD gaan op het woord: een tikfout of een kaart die
+   * later een ander woord krijgt, zet de regel stil uit.
+   * ------------------------------------------------------------------ */
+  const apart = await page.evaluate(() => {
+    const { DECKS, TIER_ORDER, APART, HERNOEMD, drawDeck } = window.__tijd;
+    const woorden = new Set(TIER_ORDER.flatMap(t => DECKS[t]).map(c => c[1]));
+    const groepen = APART.flat();
+    let samen = null;
+    for (let i = 0; i < 60 && !samen; i++) {
+      const greep = drawDeck('groot', 48).map(c => c[1]);
+      if (greep.length !== 48) samen = ['een greep van ' + greep.length];
+      for (const g of APART) {
+        const erin = g.filter(w => greep.includes(w));
+        if (erin.length > 1) samen = erin;
+      }
+    }
+    return {
+      onbekend: groepen.filter(w => !woorden.has(w)),
+      dubbel: groepen.filter((w, i) => groepen.indexOf(w) !== i),
+      oud: Object.keys(HERNOEMD).filter(w => woorden.has(w)),
+      nieuw: Object.values(HERNOEMD).filter(w => !woorden.has(w)),
+      samen,
+    };
+  });
+  ok(!apart.onbekend.length, `APART noemt woorden die geen kaart zijn: ${apart.onbekend}`);
+  ok(!apart.dubbel.length, `APART heeft een woord in twee groepen: ${apart.dubbel}`);
+  ok(!apart.oud.length, `HERNOEMD noemt woorden oud die nog een kaart zijn: ${apart.oud}`);
+  ok(!apart.nieuw.length, `HERNOEMD wijst naar woorden die geen kaart zijn: ${apart.nieuw}`);
+  ok(!apart.samen, `twee kaarten die op elkaar lijken, in één potje: ${apart.samen}`);
+
+  /* ------------------------------------------------------------------
    * De kaartenbak: wat de volwassene weglegt, komt niet meer langs.
    *
    * Dit is de enige plek in de app waar een keuze van de volwassene een
@@ -198,8 +229,8 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     out.moeilijk = T.poolFor('groot').length - T.bakFor('groot').length;
 
     // De ondergrens kijkt naar álle drie de standen, ook die waar je nu
-    // niet in staat: anders leeg je vanuit Medium (183 kaarten) de bak van
-    // Makkelijk (90) zonder dat er ooit iets tegenhoudt.
+    // niet in staat: anders leeg je vanuit Medium (210 kaarten) de bak van
+    // Makkelijk (108) zonder dat er ooit iets tegenhoudt.
     zet(window.__tijd.DECKS.klein.slice(0, -T.MIN_BAK).map(c => c[1]));
     out.kleinOver = T.bakFor('klein').length;
     out.nogEenMakkelijke = T.canHide(window.__tijd.DECKS.klein.at(-1)[1]);

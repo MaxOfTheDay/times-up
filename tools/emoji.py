@@ -20,7 +20,8 @@ BRON = sys.argv[1]
 HTML = 'index.html'
 
 html = open(HTML, encoding='utf-8').read()
-blok = html[html.index('const DECKS'):html.index('const KEY_LEEGVAK')]
+start = html.index('const DECKS = {')
+blok = html[start:html.index('\n};', start)]
 emoji = re.findall(r'\["([^"]+)","[^"]+"\]', blok)
 punten = {ord(c) for e in emoji for c in e} - {0xFE0F}   # de keuze voor kleur is geen teken
 
