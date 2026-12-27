@@ -1892,6 +1892,20 @@ pakt start per ongeluk), de instellingen openen (die zijn voor de
 volwassene, achter het tandwiel), en beide dieren laten wippen (dat doet een
 tik op een dier al).
 
+### Ze kijken naar je vinger
+
+De punten rimpelden onder je vinger, en de enige twee levende dingen op het
+bord keken er stokstijf overheen. Nu volgen de ogen van Vos en Uil je
+vinger (of de muis), op elk scherm waar ze op een rand zitten, en kijken ze
+`KIJK_NA` na het loslaten weer voor zich. Het is leven, het zevende
+werkwoord: alleen de ogen bewegen, zonder geluid, trilling of rimpel.
+
+De pupillen staan in het symbool in één groep (`.oog`), die op `translate`
+schuift met twee eigenschappen van de svg eromheen (`--kijk-x`,
+`--kijk-y`): die erven door `<use>` heen. Uil kijkt 6,5 ver, net binnen het
+wit; Vos 5 opzij en 3,5 op en neer, anders raakt zijn oog de snuit. Een dicht,
+lachend of geschrokken gezicht heeft geen `.oog` en kijkt dus niet mee.
+
 ### De handtekening zit in de punten
 
 Max wilde zijn naam op het titelscherm, klein, onderaan. Vergeleken zijn
@@ -2819,6 +2833,22 @@ die haar bracht of na het startsein als een beurt ermee begint. Geen eigen
 trilling: die zou in de `tik` van goed vallen. Wie snel doortikt valt er
 middenin, en dan breekt die tik haar af (`stopLaatste()`, in 24 ms, zodat
 het niet knettert): één geluid tegelijk.
+
+**Een kaart klinkt als papier.** Alles op het bord is gedrukt papier, maar
+elke cue was een toon en omdraaien was stil. Daardoor gaven de twee tikken
+die een kaart omdraaien, start en pauze, helemaal geen antwoord: geen klank
+en geen trilling. Nu `Snd.kaart()`: een veeg ruis door een bandfilter die
+van 1500 naar 4200 Hz oploopt terwijl de kaart smal wordt (85 ms), en een
+zachte tik als ze ligt (35 ms). -22,3 dB in het telefoonmodel, 4 onder
+`goed()`: hoorbaar, en ze trekt niet aan je. Ruis en geen toon, zodat ze met
+geen enkele andere cue te verwarren is. Ze klinkt bij elke omdraai (het
+merk, de eindstand, start, afbreken, pauze en verder, het einde van een
+beurt en een ronde, terugkijken), behalve op nul, want daar klinkt het
+startsein. Ze is 20 ms korter dan `OMDRAAI`, dus wat er op de achterkant
+spreekt (de telling, de klokjes, `verder()`) komt erna. Bij beperkte
+beweging draait er niets; dan klinkt ze alleen waar ze het antwoord op een
+tik is of niets in de weg zit. Alleen start en pauze trillen erbij (20 ms):
+die draai doet je vinger zelf.
 
 **Geen muziek.** De raders moeten de uitbeelder horen, en de klok bouwt de
 spanning al op in de laatste tien seconden.

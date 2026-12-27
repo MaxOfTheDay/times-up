@@ -97,6 +97,7 @@ const WOORDENBOEK = [
   { ev: 'al geteld',   zegt: 'dubbele tik, niet geteld',       snd: [],       tril: ['zag'],  waar: ['acts'] },
   { ev: 'haast',       zegt: 'de tijd loopt op',               snd: ['tick'], tril: ['tel'],  waar: ['runClock', 'paintClock'] },
   { ev: 'aftellen',    zegt: 'zet je klaar',                   snd: ['tick', 'count'], tril: ['tel'], waar: ['countdown'] },
+  { ev: 'omdraai',     zegt: 'een kaart draait om',            snd: ['kaart'], tril: ['kaart'], waar: ['#btnStart click', '#btnAgain click', '#btnStartTurn click', 'breekAftellenAf', 'openPause', 'closePause', 'turnEnd', 'endRound', '#hoCards click', 'sluitKijk'] },
   { ev: 'start',       zegt: 'de klok loopt',                  snd: ['go'],   tril: ['go'],   waar: ['handOffCountdown'] },
   { ev: 'verder',      zegt: 'de klok loopt weer',             snd: ['verder'], tril: ['go'], waar: ['sluitPauze'] },
   { ev: 'vasthouden',  zegt: 'blijf drukken',                  snd: ['houdAan', 'houdNaar', 'houdUit'], tril: ['ijk'], waar: ['holdButton'] },
@@ -169,7 +170,7 @@ function statisch() {
 const CUES = {
   'goed(0)': 'S.goed(0)', 'goed(7)': 'S.goed(7)', 'pas': 'S.pas()', 'nee': 'S.nee()',
   'count + tick': 'S.tick(2200,.05);S.count(0)', 'go': 'S.go()', 'verder': 'S.verder()', 'dicht': 'S.dicht()',
-  'klik': 'S.klik(.12)', 'ploeg Vos': 'S.ploeg(0)', 'ploeg Uil': 'S.ploeg(1)', 'roep Vos': 'S.roep(0)',
+  'klik': 'S.klik(.12)', 'kaart': 'S.kaart()', 'ploeg Vos': 'S.ploeg(0)', 'ploeg Uil': 'S.ploeg(1)', 'roep Vos': 'S.roep(0)',
   'roep Uil': 'S.roep(1)', 'tel(0)': 'S.tel(0)', 'tel(12)': 'S.tel(12)', 'kroon': 'S.kroon()', 'plop': 'S.plop()',
   'ronde': 'S.ronde(1)', 'timeUp': 'S.timeUp()', 'laatste': 'S.laatste()', 'leeg': 'S.leeg()', 'fanfare': 'S.fanfare(0)',
   'houdAan(0)': 'S.houdAan(0)', 'houdAan(1)': 'S.houdAan(1)',
@@ -180,7 +181,7 @@ async function luidheid(page) {
   const bron = sndBron
     .replace(/const wekbaar = c =>[^;]*;/, 'const wekbaar = c => true;')
     .replace('c.currentTime + (at || 0)', 'c.currentTime + (at || 0) + (window.__off || 0)')
-    .replace('const t = c.currentTime;', 'const t = c.currentTime + (window.__off || 0);');
+    .replaceAll('const t = c.currentTime;', 'const t = c.currentTime + (window.__off || 0);');
   ok(bron.includes('window.__off || 0) + (') || bron.includes('(window.__off || 0)'), 'de bron van Snd is veranderd: pas luidheid() aan');
   const r = await page.evaluate(async ({ bron, CUES }) => {
     const uit = {};
@@ -283,16 +284,17 @@ async function zonderKnip(page) {
   for (const [naam, db] of Object.entries(r)) ok(db <= 40, `${naam}: een toon springt ${db.toFixed(0)} dB in minder dan 2 ms (afgekapt, hoogstens 40)`);
 }
 
-/* 4: een potje, met elke oscillator op zijn cue. Een overlap tussen twee
+/* 4: een potje, met elke oscillator en elke veeg ruis op zijn cue. Een overlap tussen twee
    verschillende cues is een fout, behalve de tik van de klok en de lange
    druk die onder de deur uitklinkt. */
 const SAMEN = [['houdAan', 'dicht']];
 const HAAK = () => {
   const L = window.__osc = [];
   let cue = null;
-  const st = OscillatorNode.prototype.start, sp = OscillatorNode.prototype.stop;
-  OscillatorNode.prototype.start = function (t) { this.__c = cue; this.__a = t || this.context.currentTime; return st.apply(this, arguments); };
-  OscillatorNode.prototype.stop = function (t) {
+  for (const P of [OscillatorNode.prototype, AudioBufferSourceNode.prototype]) {
+  const st = P.start, sp = P.stop;
+  P.start = function (t) { this.__c = cue; this.__a = t || this.context.currentTime; return st.apply(this, arguments); };
+  P.stop = function (t) {
     // tone() stopt 20 ms na het einde van de noot; de lange druk stopt nu.
     // Een noot die eerder wordt afgebroken (laatste()) stopt een tweede keer.
     const b = t ? t - .02 : this.context.currentTime;
@@ -300,6 +302,7 @@ const HAAK = () => {
     else if (this.__c) L.push(this.__r = { cue: this.__c, a: this.__a, b });
     return sp.apply(this, arguments);
   };
+  }
   const w = setInterval(() => {
     const S = window.__tijd && window.__tijd.Snd;
     if (!S) return;

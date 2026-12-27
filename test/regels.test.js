@@ -88,6 +88,7 @@ test('Een latere stap van een overgang loopt via na(): geen nieuwe kale setTimeo
     'openTerug',        // terugTimer
     'zetGezicht',       // het gezicht van een mascotte terug (el._gezicht)
     'knipperLus',       // knipperen
+    'kijkVoorUit',      // de ogen weer recht (kijkTimer)
     'stipveld',         // slaap: een canvas uit beeld leegmaken
     'tossTeams',        // tossTimer
     'sluitPauze',       // pauseUit
